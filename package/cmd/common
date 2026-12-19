@@ -1,0 +1,25 @@
+#!/bin/bash
+PID_FILE="${TRIM_PKGVAR}/server.pid"
+LOG_FILE="${TRIM_PKGVAR}/server.log"
+
+# Show a message to the user and abort.
+fail() { echo "$1" > "$TRIM_TEMP_LOGFILE"; exit 1; }
+
+server_bin() {
+  case "$(uname -m)" in
+    aarch64|arm64) echo "${TRIM_APPDEST}/bin/openspeedtest-server-arm64" ;;
+    x86_64|amd64)  echo "${TRIM_APPDEST}/bin/openspeedtest-server-amd64" ;;
+  esac
+}
+
+# Print the server PID if it is running and really is our binary.
+server_pid() {
+  local pid
+  pid="$(head -n 1 "${PID_FILE}" 2>/dev/null | tr -d '[:space:]')"
+  [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null || return 1
+  case "$(readlink -f "/proc/${pid}/exe" 2>/dev/null)" in
+    "${TRIM_APPDEST}"/bin/openspeedtest-server-*) echo "$pid" ;;
+    *) return 1 ;;
+  esac
+}
+
