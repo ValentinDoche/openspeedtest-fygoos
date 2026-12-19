@@ -1,0 +1,77 @@
+# openspeedtest-fygoos
+
+OpenSpeedTest packaged for FygoOS (fnOS), native, no Docker. Repo https://github.com/ValentinDoche/openspeedtest-fygoos, branch `main`. Follows the common package base (`../CLAUDE.md`), restated here with this project's values.
+
+## Conventions
+
+- English everywhere (code, commits, README, package texts). One commit per feature. No Co-Authored-By or other attribution line.
+- LF line endings (scripts in CRLF break on the NAS). On Windows, Python writes with `newline='\n'`, `encoding='utf-8'`.
+- Ask the user before any download (file, source, size). Push only when asked. One GitHub release per package version, with `dist/openspeedtest.fpk` as asset; ask before replacing an asset.
+- `.gitignore`: `dist/`, `.cache/`, `package/app/{bin,www,licenses}/` (built or downloaded).
+
+## Manifest
+
+- `appname=openspeedtest`, `version=<OpenSpeedTest x.y.z>-<r>` (currently `2.0.9-3`).
+- `maintainer=OpenSpeedTest`, `maintainer_url=https://openspeedtest.com`, `distributor=ValentinD`.
+- `checkport=false`, no `service_port`, `ctl_stop=true`, `platform=all` (one package, arm64 + amd64 binaries).
+- `desc`: one sentence, plus the reverse proxy note (`client_max_body_size 35m`), only there. No category.
+
+## Upstream files
+
+- `build.sh` downloads the web files of the release matching the manifest version, verifies them against `www.sha256`, caches them in `.cache/<version>/www`, copies them to `package/app/www` and the license to `package/app/licenses/OpenSpeedTest-License.md`.
+- No built-in updater: updates come as new packages.
+- `.github/workflows/check-upstream.yml`: every 8 h from midnight Paris (`0 23,7,15 * * *`), opens an issue assigned to the owner when `openspeedtest/Docker-Image` has a newer release (deduplicated by title).
+
+## Access: socket, port, External access, Window / New tab
+
+- The server listens on `${TRIM_APPDEST}/app.sock` (FygoOS window, prefix `/app/openspeedtest`) and on the chosen port (default 3000): `127.0.0.1` when External access is off, all addresses otherwise. Settings re-read every 5 s.
+- `$TRIM_PKGVAR/settings`: `port_access=`, `port=`, `open_mode=window|tab`, written by `write_settings` (`cmd/common`) from `install_callback` and `config_callback`. Port checked: 1024-65535, free unless already held by our server.
+- `write_entry` rewrites `${TRIM_APPDEST}/ui/config`: gateway iframe (`gatewayPrefix=/app/openspeedtest`, `gatewaySocket=app.sock`) or, with External access + `open_mode=tab`, `"type":"url","protocol":"http","port":"<port>","url":"/"`. `upgrade_callback` calls it again.
+- The scripts may run as root: `safe_write` refuses a symlinked target, writes a temp file in the same folder, then `mv -f`.
+- Desktop entry for every user (`allUsers:true`): a speed test is useful to all FygoOS users.
+
+## Forms
+
+- `wizard/install`: short `tips`, switch `wizard_port_access`, text `wizard_port`.
+- `wizard/config`: `wizard_port` ("Other apps on the NAS can reach OpenSpeedTest at http://127.0.0.1:<port>."; OpenSpeedTest has no API), switch `wizard_port_access`, radio `wizard_open_mode` "Desktop icon opens".
+- `wizard/uninstall`: empty. No data to keep: `TRIM_PKGVAR` only holds `settings`, `server.pid`, `server.log`.
+- Short plain helpText, no HTML entities, no over-explaining.
+
+## Data
+
+None. No shared folder (`config/resource` is `{}`), no migration, no access to user folders.
+
+## Build
+
+```bash
+FNPACK=/d/Projects/NAS/fpk/tools/fnpack.exe bash build.sh
+```
+
+Output `dist/openspeedtest.fpk`. `tools/fixperms.py` sets root owner, 0755 for `cmd/*` and `bin/`, 0644 otherwise, strips CRLF from `cmd/*`.
+
+## Tests
+
+WSL Debian (`MSYS_NO_PATHCONV=1 wsl -d Debian -- bash /mnt/...`), before the NAS:
+
+- Extract the `.fpk` then `app.tgz`; export `TRIM_APPDEST`, `TRIM_PKGVAR`, `TRIM_TEMP_LOGFILE`.
+- `wizard_port=3123 wizard_port_access=false cmd/install_callback`, `cmd/main start`, `cmd/main status` (0).
+- 200 on the socket (`curl --unix-socket .../app.sock http://x/app/openspeedtest/`) and `127.0.0.1:<port>`; LAN refused with External access off, 200 when on.
+- `config_callback` with `wizard_port_access=true wizard_open_mode=tab`: `ui/config` becomes `type url`. Port change applies within 5 s. A symlinked `settings` or `ui/config` is refused.
+- `cmd/main stop`, `status` returns 3, socket gone.
+- `curl -m 5` everywhere; `pkill -x`, never `pkill -f` with a pattern contained in the command. Clean up processes you start.
+- Final test on nas01 by the user before a release.
+
+## README
+
+Icon, title, one sentence, release badge only, screenshots provided by the user (rename the file when a screenshot changes). Sections: Features, Install, Port and external access, Updates, Build, How it works, Credits.
+
+## Project specifics
+
+- **Own server instead of the gateway command**: `src/main.go` serves OpenSpeedTest directly and uses only `gateway.Serve` from [gateway-fygoos](https://github.com/ValentinDoche/gateway-fygoos) (library, pinned in `src/go.mod`, currently v1.1.0: `go get github.com/ValentinDoche/gateway-fygoos@vX.Y.Z`; v1.1.0 brings header and idle timeouts, connection tracking) for the socket, the port and the settings reload. Started by `cmd/main` with `-www`, `-socket`, `-prefix`, `-settings`.
+- **Routes** (prefix `/app/openspeedtest` optional, so socket and port share one handler): `/downloading` streams 30 MB of random data, `/upload` discards the body (up to 35 MB), `OPTIONS` answers CORS, everything else is static `www/` without directory listings.
+- **Security headers** on the page: CSP with the inline scripts allowed by SHA-256 (computed at startup from the patched `index.html`), `style-src 'unsafe-inline'` (inline style attributes), `connect-src *` (testing another server with `?Host=`), no `frame-ancestors` (embedding is a supported use); `nosniff`, `Referrer-Policy: no-referrer`.
+- **Theme**: `index.html` and `darkmode.js` are served with `(prefers-color-scheme: dark)` replaced (light by default), and `fygoos-theme.js` loaded after `darkmode.js`. In a FygoOS window it reads `theme-mode` on the parent `<body>` and adds or removes OpenSpeedTest's `darkmode.css`, live. Outside FygoOS: light.
+- **Reverse proxy**: request bodies of at least 35 MB (`client_max_body_size 35m`), noted in the manifest `desc`.
+- **Upstream web files**: OpenSpeedTest publishes no release assets or checksums. Source: `github.com/openspeedtest/Docker-Image`, `files/www` at the release tag (v2.0.9, commit `eed264cf815b249c4b357f0437e5dccd71c3222d`), from `raw.githubusercontent.com`. `www.sha256` pins the commit and each file's SHA-256. Skipped: `downloading` and `upload` (served by the Go server), `hosted.html` (widget pointing to openspeedtest.com), `README.md`, `.gitignore`.
+- **Update procedure**: `tools/pin-www.sh <version>` (downloads the tag's files, checks each against the git blob hash of the tagged tree, rewrites `www.sha256`), set `version=<version>-1`, build, test in WSL, user test on nas01, release.
+- **Known limits**: the port serves plain HTTP (use HTTPS through a reverse proxy beyond the LAN); the FygoOS window shares the FygoOS origin; results depend on the browser (OpenSpeedTest applies a 4% overhead factor); no result history (`saveData` off).
