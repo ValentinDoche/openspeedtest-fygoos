@@ -1,7 +1,7 @@
 appname=openspeedtest
 version=2.0.9-1
 display_name=OpenSpeedTest
-desc=Measure your LAN and Wi-Fi speed against your NAS, right from FygoOS. No Docker needed.
+desc=Measure your LAN and Wi-Fi speed against your NAS, right from FygoOS. Using a reverse proxy? Turn on External access in the app settings.
 source=thirdparty
 platform=all
 maintainer=ValentinD
