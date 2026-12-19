@@ -15,7 +15,8 @@ Test your LAN and Wi-Fi speed against your NAS, right from the FygoOS desktop.
 ## Features
 
 - **Opens in a FygoOS window** through the system gateway: no port to open, works over HTTPS, FygoOS login required.
-- **Optional external access** on a port, for other devices, remote access or a reverse proxy. Turn it on and change the port in the app settings; changes apply within 5 seconds.
+- **Port on the NAS itself** at `http://127.0.0.1:<port>`, always on.
+- **Optional external access** on the same port, for other devices, remote access or a reverse proxy, and the choice to open the desktop icon in a FygoOS window or a new browser tab. Changes apply within 5 seconds.
 - **No Docker**: a small Go server replaces nginx. One package for ARM64 and x86-64.
 - **Follows the FygoOS theme**, light or dark, and switches live. Light when opened outside FygoOS.
 
@@ -34,7 +35,7 @@ Test your LAN and Wi-Fi speed against your NAS, right from the FygoOS desktop.
 
 1. Download `openspeedtest.fpk` from the [latest release](../../releases/latest), or [build it](#build).
 2. In FygoOS, open **App Center → Manual install** and pick the file. The package is unsigned, so FygoOS shows a warning.
-3. Choose whether to turn on external access now (you can change it later), then open **OpenSpeedTest** from the desktop.
+3. Pick the port and whether to turn on external access (you can change both later), then open **OpenSpeedTest** from the desktop.
 
 <table>
   <tr>
@@ -47,9 +48,14 @@ Test your LAN and Wi-Fi speed against your NAS, right from the FygoOS desktop.
   </tr>
 </table>
 
-## External access
+## Port and external access
 
-The desktop window uses the FygoOS gateway at `/app/openspeedtest/`, so no port is needed. To reach OpenSpeedTest from another device or through a reverse proxy, open **App Settings → Settings → Edit**, turn on **External access** and pick a port. Changes apply within 5 seconds.
+The desktop window uses the FygoOS gateway at `/app/openspeedtest/`, so it needs no port. OpenSpeedTest also has a port (default 3000), set in **App Settings → Settings → Edit**:
+
+- **External access off**: the port only answers on the NAS itself (`http://127.0.0.1:<port>`).
+- **External access on**: other devices, remote access or a reverse proxy can reach OpenSpeedTest on the port. You can then choose whether the desktop icon opens a FygoOS window or a new browser tab.
+
+Changes apply within 5 seconds.
 
 <table>
   <tr>
@@ -78,7 +84,7 @@ Output: `dist/openspeedtest.fpk`, unsigned, for local install.
 
 | Path | Content |
 |---|---|
-| `src/` | Go server: serves the web UI, streams the download test, discards uploads. Listens on `app.sock` for the gateway, and on a TCP port when external access is on. |
+| `src/` | Go server: serves the web UI, streams the download test, discards uploads. Listens on `app.sock` for the gateway, and on the TCP port (localhost only unless external access is on). |
 | `package/manifest` | App metadata. |
 | `package/cmd/` | Lifecycle scripts. `main` starts, stops and checks the server; the callbacks save the settings. |
 | `package/wizard/` | Install and settings forms. |
