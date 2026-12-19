@@ -4,7 +4,7 @@
     "items": [
       {
         "type": "tips",
-        "helpText": "OpenSpeedTest opens in a FygoOS window. External access is optional: you can turn it on or change the port later in the app settings."
+        "helpText": "OpenSpeedTest opens in a FygoOS window. The port always answers on the NAS itself; External access also opens it to your network. You can change both later in the app settings."
       },
       {
         "type": "switch",

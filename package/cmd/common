@@ -30,24 +30,53 @@ port_in_use() {
   ss -Hltn "( sport = :$1 )" 2>/dev/null | grep -q .
 }
 
-# Save the wizard values for the server, which re-reads them every 5 s.
+# Desktop entry: a FygoOS window through the gateway, or a new browser tab on
+# the external port. ui/config is read live by FygoOS (/var/apps_ui/<app>
+# links to target/ui).
+write_entry() {
+  local port="$(setting port)" mode="window"
+  [ "$(setting port_access)" = "true" ] && [ "$(setting open_mode)" = "tab" ] && mode="tab"
+  local open
+  if [ "$mode" = "tab" ]; then
+    open="\"type\": \"url\", \"protocol\": \"http\", \"port\": \"$port\", \"url\": \"/\""
+  else
+    open="\"type\": \"iframe\", \"protocol\": \"\", \"gatewayPrefix\": \"/app/openspeedtest\", \"gatewaySocket\": \"app.sock\", \"url\": \"/app/openspeedtest/\""
+  fi
+  cat > "${TRIM_APPDEST}/ui/config" <<JSON || fail "Cannot update the desktop entry."
+{
+  ".url": {
+    "openspeedtest.main": {
+      "title": "OpenSpeedTest",
+      "icon": "images/icon_{0}.png",
+      $open,
+      "allUsers": true
+    }
+  }
+}
+JSON
+}
+
+# Save the wizard values for the server, which re-reads them every 5 s, then
+# update the desktop entry.
 write_settings() {
-  local access="false" port="${wizard_port:-3000}"
+  local access="false" port="${wizard_port:-3000}" mode="window"
   [ "${wizard_port_access:-false}" = "true" ] && access="true"
+  [ "${wizard_open_mode:-$(setting open_mode)}" = "tab" ] && mode="tab"
   case "$port" in
     ''|*[!0-9]*) fail "The port must be a number between 1024 and 65535." ;;
   esac
   [ "$port" -ge 1024 ] && [ "$port" -le 65535 ] \
     || fail "The port must be a number between 1024 and 65535."
 
-  # Only check ports we are not already listening on.
-  if [ "$access" = "true" ] \
-    && ! { [ "$(setting port_access)" = "true" ] && [ "$(setting port)" = "$port" ]; } \
+  # The port is always in use (localhost or external): check it unless we
+  # already hold it.
+  if ! { [ "$(setting port)" = "$port" ] && server_pid >/dev/null; } \
     && port_in_use "$port"; then
     fail "Port $port is already used on the NAS. Choose another one."
   fi
 
   mkdir -p "${TRIM_PKGVAR}" \
-    && printf 'port_access=%s\nport=%s\n' "$access" "$port" > "${SETTINGS}" \
+    && printf 'port_access=%s\nport=%s\nopen_mode=%s\n' "$access" "$port" "$mode" > "${SETTINGS}" \
     || fail "Cannot write ${SETTINGS}."
+  write_entry
 }

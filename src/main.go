@@ -1,8 +1,9 @@
 // OpenSpeedTest server for FygoOS, without nginx or Docker.
 //
-// It always listens on a Unix socket for the FygoOS gateway, and also on a
-// TCP port when the settings file says so. The settings file is re-read
-// every 5 seconds, so changes apply without a restart.
+// It always listens on a Unix socket for the FygoOS gateway, and on the TCP
+// port from the settings file: on 127.0.0.1 only, or on all addresses when
+// external access is on. The settings file is re-read every 5 seconds, so
+// changes apply without a restart.
 package main
 
 import (
@@ -134,8 +135,9 @@ func loadPatched() {
 	patched["/"] = patched["/index.html"]
 }
 
-// wantedPort returns the TCP port to open, or 0 when external access is off.
-func wantedPort() int {
+// wantedAddr returns the TCP address to listen on: the port on 127.0.0.1, or
+// on all addresses when external access is on. Empty when no valid port is set.
+func wantedAddr() string {
 	b, _ := os.ReadFile(*settings)
 	on, port := false, 0
 	for _, l := range strings.Split(string(b), "\n") {
@@ -147,10 +149,13 @@ func wantedPort() int {
 			port, _ = strconv.Atoi(v)
 		}
 	}
-	if !on || port < 1024 || port > 65535 {
-		return 0
+	if port < 1024 || port > 65535 {
+		return ""
 	}
-	return port
+	if on {
+		return ":" + strconv.Itoa(port)
+	}
+	return "127.0.0.1:" + strconv.Itoa(port)
 }
 
 func main() {
@@ -169,32 +174,32 @@ func main() {
 	log.Printf("listening on %s", *sockPath)
 
 	var tcp *http.Server
-	current, failed := 0, 0
+	current, failed := "", ""
 	sync := func() {
-		want := wantedPort()
+		want := wantedAddr()
 		if want == current {
 			return
 		}
 		if tcp != nil {
 			tcp.Shutdown(context.Background())
-			log.Printf("closed port %d", current)
-			tcp, current = nil, 0
+			log.Printf("closed %s", current)
+			tcp, current = nil, ""
 		}
-		if want == 0 {
+		if want == "" {
 			return
 		}
-		ln, err := net.Listen("tcp", ":"+strconv.Itoa(want))
+		ln, err := net.Listen("tcp", want)
 		if err != nil {
 			if failed != want {
-				log.Printf("cannot open port %d: %v (retrying every 5 s)", want, err)
+				log.Printf("cannot listen on %s: %v (retrying every 5 s)", want, err)
 				failed = want
 			}
 			return
 		}
-		failed = 0
+		failed = ""
 		tcp, current = &http.Server{Handler: h}, want
 		go tcp.Serve(ln)
-		log.Printf("listening on port %d", want)
+		log.Printf("listening on %s", want)
 	}
 	sync()
 
