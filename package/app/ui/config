@@ -1,0 +1,14 @@
+{
+  ".url": {
+    "openspeedtest.main": {
+      "title": "OpenSpeedTest",
+      "icon": "images/icon_{0}.png",
+      "type": "iframe",
+      "protocol": "",
+      "gatewayPrefix": "/app/openspeedtest",
+      "gatewaySocket": "app.sock",
+      "url": "/app/openspeedtest/",
+      "allUsers": true
+    }
+  }
+}
