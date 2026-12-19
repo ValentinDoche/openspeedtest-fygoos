@@ -39,7 +39,7 @@ Test your LAN and Wi-Fi speed against your NAS, right from the FygoOS desktop.
 <table>
   <tr>
     <td width="45%"><img src="docs/screenshots/install.png" alt="Install wizard"></td>
-    <td width="55%"><img src="docs/screenshots/app-center.png" alt="OpenSpeedTest in the App Center"></td>
+    <td width="55%"><img src="docs/screenshots/app-center-2.0.9-2.png" alt="OpenSpeedTest in the App Center"></td>
   </tr>
   <tr>
     <td align="center"><sub>Install wizard</sub></td>
