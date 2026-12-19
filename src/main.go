@@ -4,6 +4,7 @@
 package main
 
 import (
+	"bytes"
 	"crypto/rand"
 	"flag"
 	"io"
@@ -12,9 +13,11 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"syscall"
+	"time"
 )
 
 const (
@@ -27,7 +30,8 @@ var (
 	sockPath = flag.String("socket", "app.sock", "Unix socket for the FygoOS gateway")
 	prefix   = flag.String("prefix", "/app/openspeedtest", "gateway path prefix")
 
-	chunk = make([]byte, 1<<20)
+	chunk   = make([]byte, 1<<20)
+	patched = map[string][]byte{}
 )
 
 func noStore(w http.ResponseWriter) {
@@ -69,6 +73,11 @@ func handler() http.Handler {
 			noStore(w)
 			io.Copy(io.Discard, http.MaxBytesReader(w, r.Body, uploadLimit))
 		default:
+			if b, ok := patched[p]; ok {
+				noStore(w)
+				http.ServeContent(w, r, p, time.Time{}, bytes.NewReader(b))
+				return
+			}
 			r2 := r.Clone(r.Context())
 			r2.URL.Path = p
 			static.ServeHTTP(w, r2)
@@ -76,9 +85,22 @@ func handler() http.Handler {
 	})
 }
 
+// loadPatched serves index.html and darkmode.js with the light theme forced.
+func loadPatched() {
+	for _, f := range []string{"/index.html", "/assets/js/darkmode.js"} {
+		b, err := os.ReadFile(filepath.Join(*wwwDir, f))
+		if err != nil {
+			log.Fatal(err)
+		}
+		patched[f] = bytes.ReplaceAll(b, []byte("(prefers-color-scheme: dark)"), []byte("(prefers-color-scheme: no-auto-dark)"))
+	}
+	patched["/"] = patched["/index.html"]
+}
+
 func main() {
 	flag.Parse()
 	rand.Read(chunk)
+	loadPatched()
 	h := handler()
 
 	os.Remove(*sockPath)
