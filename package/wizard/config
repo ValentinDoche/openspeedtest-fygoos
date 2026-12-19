@@ -1,0 +1,32 @@
+[
+  {
+    "stepTitle": "External access",
+    "items": [
+      {
+        "type": "switch",
+        "field": "wizard_port_access",
+        "label": "External access",
+        "helpText": "Opens OpenSpeedTest on the port below, for other devices, remote access or a reverse proxy.",
+        "initValue": "false"
+      },
+      {
+        "type": "text",
+        "field": "wizard_port",
+        "label": "Port",
+        "helpText": "Used only when external access is on. It must be free on the NAS.",
+        "initValue": "3000",
+        "rules": [
+          { "required": true, "message": "Enter a port" },
+          {
+            "pattern": "^(102[4-9]|10[3-9][0-9]|1[1-9][0-9]{2}|[2-9][0-9]{3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5])$",
+            "message": "Use a port between 1024 and 65535"
+          }
+        ]
+      },
+      {
+        "type": "tips",
+        "helpText": "Reverse proxy: point it to http://<NAS IP>:<port> and allow request bodies of at least 35 MB (nginx: client_max_body_size 35m), otherwise the upload test fails. Changes apply within 5 seconds, no restart needed."
+      }
+    ]
+  }
+]

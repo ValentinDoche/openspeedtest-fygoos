@@ -1,6 +1,7 @@
 #!/bin/bash
 PID_FILE="${TRIM_PKGVAR}/server.pid"
 LOG_FILE="${TRIM_PKGVAR}/server.log"
+SETTINGS="${TRIM_PKGVAR}/settings"
 
 # Show a message to the user and abort.
 fail() { echo "$1" > "$TRIM_TEMP_LOGFILE"; exit 1; }
@@ -23,3 +24,30 @@ server_pid() {
   esac
 }
 
+setting() { sed -n "s/^$1=//p" "${SETTINGS}" 2>/dev/null; }
+
+port_in_use() {
+  ss -Hltn "( sport = :$1 )" 2>/dev/null | grep -q .
+}
+
+# Save the wizard values for the server, which re-reads them every 5 s.
+write_settings() {
+  local access="false" port="${wizard_port:-3000}"
+  [ "${wizard_port_access:-false}" = "true" ] && access="true"
+  case "$port" in
+    ''|*[!0-9]*) fail "The port must be a number between 1024 and 65535." ;;
+  esac
+  [ "$port" -ge 1024 ] && [ "$port" -le 65535 ] \
+    || fail "The port must be a number between 1024 and 65535."
+
+  # Only check ports we are not already listening on.
+  if [ "$access" = "true" ] \
+    && ! { [ "$(setting port_access)" = "true" ] && [ "$(setting port)" = "$port" ]; } \
+    && port_in_use "$port"; then
+    fail "Port $port is already used on the NAS. Choose another one."
+  fi
+
+  mkdir -p "${TRIM_PKGVAR}" \
+    && printf 'port_access=%s\nport=%s\n' "$access" "$port" > "${SETTINGS}" \
+    || fail "Cannot write ${SETTINGS}."
+}

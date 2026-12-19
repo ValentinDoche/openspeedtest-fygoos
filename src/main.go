@@ -1,10 +1,13 @@
 // OpenSpeedTest server for FygoOS, without nginx or Docker.
 //
-// It listens on a Unix socket for the FygoOS gateway.
+// It always listens on a Unix socket for the FygoOS gateway, and also on a
+// TCP port when the settings file says so. The settings file is re-read
+// every 5 seconds, so changes apply without a restart.
 package main
 
 import (
 	"bytes"
+	"context"
 	"crypto/rand"
 	"flag"
 	"io"
@@ -29,6 +32,7 @@ var (
 	wwwDir   = flag.String("www", "www", "OpenSpeedTest web files")
 	sockPath = flag.String("socket", "app.sock", "Unix socket for the FygoOS gateway")
 	prefix   = flag.String("prefix", "/app/openspeedtest", "gateway path prefix")
+	settings = flag.String("settings", "settings", "settings file (port_access=, port=)")
 
 	chunk   = make([]byte, 1<<20)
 	patched = map[string][]byte{}
@@ -97,6 +101,25 @@ func loadPatched() {
 	patched["/"] = patched["/index.html"]
 }
 
+// wantedPort returns the TCP port to open, or 0 when external access is off.
+func wantedPort() int {
+	b, _ := os.ReadFile(*settings)
+	on, port := false, 0
+	for _, l := range strings.Split(string(b), "\n") {
+		k, v, _ := strings.Cut(strings.TrimSpace(l), "=")
+		switch k {
+		case "port_access":
+			on = v == "true"
+		case "port":
+			port, _ = strconv.Atoi(v)
+		}
+	}
+	if !on || port < 1024 || port > 65535 {
+		return 0
+	}
+	return port
+}
+
 func main() {
 	flag.Parse()
 	rand.Read(chunk)
@@ -112,9 +135,47 @@ func main() {
 	go http.Serve(ul, h)
 	log.Printf("listening on %s", *sockPath)
 
+	var tcp *http.Server
+	current, failed := 0, 0
+	sync := func() {
+		want := wantedPort()
+		if want == current {
+			return
+		}
+		if tcp != nil {
+			tcp.Shutdown(context.Background())
+			log.Printf("closed port %d", current)
+			tcp, current = nil, 0
+		}
+		if want == 0 {
+			return
+		}
+		ln, err := net.Listen("tcp", ":"+strconv.Itoa(want))
+		if err != nil {
+			if failed != want {
+				log.Printf("cannot open port %d: %v (retrying every 5 s)", want, err)
+				failed = want
+			}
+			return
+		}
+		failed = 0
+		tcp, current = &http.Server{Handler: h}, want
+		go tcp.Serve(ln)
+		log.Printf("listening on port %d", want)
+	}
+	sync()
+
 	sig := make(chan os.Signal, 1)
 	signal.Notify(sig, syscall.SIGTERM, syscall.SIGINT)
-	<-sig
-	ul.Close()
-	os.Remove(*sockPath)
+	tick := time.NewTicker(5 * time.Second)
+	for {
+		select {
+		case <-tick.C:
+			sync()
+		case <-sig:
+			ul.Close()
+			os.Remove(*sockPath)
+			return
+		}
+	}
 }
