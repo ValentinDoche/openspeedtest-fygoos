@@ -44,4 +44,4 @@ jobs:
 
           Release notes: https://github.com/openspeedtest/Docker-Image/releases/tag/$latest
 
-          To update: refresh \`package/app/www/\` from https://github.com/openspeedtest/Docker-Image/tree/$latest/files/www, bump \`version\` in \`package/manifest\`, build and publish a release."
+          To update: run \`tools/pin-www.sh ${latest#v}\` (it downloads the web files of the new tag, checks them against the tagged tree and pins their SHA-256 in \`www.sha256\`), set \`version\` in \`package/manifest\` to \`${latest#v}-1\`, run \`./build.sh\`, test on the NAS and publish a release."

@@ -1,3 +1,6 @@
 package/app/bin/
+package/app/www/
+package/app/licenses/
+.cache/
 dist/
 *.fpk
