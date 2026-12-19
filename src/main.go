@@ -8,12 +8,15 @@ import (
 	"bytes"
 	"context"
 	"crypto/rand"
+	"crypto/sha256"
+	"encoding/base64"
 	"flag"
 	"io"
 	"log"
 	"net/http"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -34,7 +37,46 @@ var (
 
 	chunk   = make([]byte, 1<<20)
 	patched = map[string][]byte{}
+	csp     string
 )
+
+// noListing serves files but no directory listings.
+type noListing struct{ http.FileSystem }
+
+func (fs noListing) Open(name string) (http.File, error) {
+	f, err := fs.FileSystem.Open(name)
+	if err != nil {
+		return nil, err
+	}
+	if st, err := f.Stat(); err == nil && st.IsDir() {
+		f.Close()
+		return nil, os.ErrNotExist
+	}
+	return f, nil
+}
+
+// pageHeaders adds security headers to the HTML page. Its inline scripts are
+// allowed by hash; inline style attributes need 'unsafe-inline' for styles.
+// connect-src stays open: OpenSpeedTest can test against another server
+// (?Host=). No frame-ancestors: embedding OpenSpeedTest is a supported use.
+func pageHeaders(w http.ResponseWriter) {
+	h := w.Header()
+	h.Set("Content-Security-Policy", csp)
+	h.Set("X-Content-Type-Options", "nosniff")
+	h.Set("Referrer-Policy", "no-referrer")
+}
+
+var inlineScript = regexp.MustCompile(`(?s)<script(?:\s+type="text/javascript")?\s*>(.*?)</script>`)
+
+func buildCSP(page []byte) string {
+	src := "'self'"
+	for _, m := range inlineScript.FindAllSubmatch(page, -1) {
+		sum := sha256.Sum256(m[1])
+		src += " 'sha256-" + base64.StdEncoding.EncodeToString(sum[:]) + "'"
+	}
+	return "default-src 'self'; script-src " + src + "; style-src 'self' 'unsafe-inline'; " +
+		"img-src 'self' data:; connect-src *; object-src 'self'; base-uri 'self'; form-action 'none'"
+}
 
 func noStore(w http.ResponseWriter) {
 	h := w.Header()
@@ -44,7 +86,7 @@ func noStore(w http.ResponseWriter) {
 }
 
 func handler() http.Handler {
-	static := http.FileServer(http.Dir(*wwwDir))
+	static := http.FileServer(noListing{http.Dir(*wwwDir)})
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		p := r.URL.Path
 		if p == *prefix {
@@ -77,6 +119,9 @@ func handler() http.Handler {
 		default:
 			if b, ok := patched[p]; ok {
 				noStore(w)
+				if p == "/" || p == "/index.html" {
+					pageHeaders(w)
+				}
 				http.ServeContent(w, r, p, time.Time{}, bytes.NewReader(b))
 				return
 			}
@@ -130,6 +175,7 @@ func loadPatched() {
 		[]byte(`<script src="assets/js/darkmode.js"></script>`+"\n  "+`<script src="fygoos-theme.js"></script>`), 1)
 	patched["/fygoos-theme.js"] = []byte(themeScript)
 	patched["/"] = patched["/index.html"]
+	csp = buildCSP(patched["/index.html"])
 }
 
 func main() {
