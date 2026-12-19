@@ -6,7 +6,7 @@ OpenSpeedTest packaged for FygoOS (fnOS), native, no Docker. Repo https://github
 
 - English everywhere (code, commits, README, package texts). One commit per feature. No Co-Authored-By or other attribution line.
 - LF line endings (scripts in CRLF break on the NAS). On Windows, Python writes with `newline='\n'`, `encoding='utf-8'`.
-- Ask the user before any download (file, source, size). Push only when asked. One GitHub release per package version, with `dist/openspeedtest.fpk` as asset; ask before replacing an asset.
+- Ask the user before any download (file, source, size). Push only when asked. Releases only through CI: push tag `v<manifest version>`; `.github/workflows/release.yml` lints, builds, runs `tests/integration.sh` and publishes `dist/openspeedtest.fpk` only if everything passes (see `../CLAUDE.md`).
 - `.gitignore`: `dist/`, `.cache/`, `package/app/{bin,www,licenses}/` (built or downloaded).
 
 ## Manifest
@@ -50,6 +50,8 @@ FNPACK=/d/Projects/NAS/fpk/tools/fnpack.exe bash build.sh
 Output `dist/openspeedtest.fpk`. `tools/fixperms.py` sets root owner, 0755 for `cmd/*` and `bin/`, 0644 otherwise, strips CRLF from `cmd/*`.
 
 ## Tests
+
+- `tests/integration.sh [fpk]` (default `dist/openspeedtest.fpk`) automates the checks below; run it in WSL before tagging: `wsl -d Debian --cd /mnt/d/Projects/NAS/fpk/openspeedtest-fygoos -- bash tests/integration.sh`. CI runs it too.
 
 WSL Debian (`MSYS_NO_PATHCONV=1 wsl -d Debian -- bash /mnt/...`), before the NAS:
 
