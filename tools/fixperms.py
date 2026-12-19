@@ -1,5 +1,5 @@
 """Fix a .fpk built on Windows: owner root, cmd/* and bin/* 0755, directories 0755, other files 0644.
-Also rewrites the nested app.tgz. Usage: python fixperms.py app.fpk"""
+Strips CRLF from cmd/* scripts. Also rewrites the nested app.tgz. Usage: python fixperms.py app.fpk"""
 import io, sys, tarfile
 
 def fix(ti):
@@ -15,6 +15,9 @@ def repack(data):
          tarfile.open(fileobj=out, mode="w:gz", format=tarfile.GNU_FORMAT) as o:
         for m in t.getmembers():
             b = t.extractfile(m).read() if m.isfile() else None
+            if m.isfile() and m.name.removeprefix("./").startswith("cmd/"):
+                b = b.replace(b"\r\n", b"\n")  # CRLF breaks the scripts
+                m.size = len(b)
             if m.name == "app.tgz":
                 b = repack(b)
                 m.size = len(b)
