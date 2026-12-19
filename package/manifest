@@ -1,5 +1,5 @@
 appname=openspeedtest
-version=2.0.9-1
+version=2.0.9-2
 display_name=OpenSpeedTest
 desc=Measure your LAN and Wi-Fi speed against your NAS, right from FygoOS. Using a reverse proxy? Turn on External access in the app settings.
 source=thirdparty
@@ -10,4 +10,4 @@ desktop_uidir=ui
 desktop_applaunchname=openspeedtest.main
 checkport=false
 ctl_stop=true
-changelog=Opens in a FygoOS window (works over HTTPS, no port needed). Optional external access on a port, configurable in the app settings.
+changelog=Follows the FygoOS light or dark theme.

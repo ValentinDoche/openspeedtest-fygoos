@@ -89,7 +89,36 @@ func handler() http.Handler {
 	})
 }
 
-// loadPatched serves index.html and darkmode.js with the light theme forced.
+// themeScript follows the FygoOS theme when the app runs in a FygoOS window:
+// FygoOS sets theme-mode="dark" on its <body>, and the gateway makes the
+// window same-origin, so we can read and watch it. Outside FygoOS (external
+// access), the light theme stays.
+const themeScript = `(function () {
+  var body;
+  try { if (window.parent !== window) body = window.parent.document.body; } catch (e) {}
+  if (!body) return;
+  function show(id, on) { var e = document.getElementById(id); if (e) e.style.display = on ? "inline-block" : "none"; }
+  function apply() {
+    var dark = body.getAttribute("theme-mode") === "dark";
+    var link = document.getElementById("darkmode");
+    if (dark && !link) {
+      link = document.createElement("link");
+      link.id = "darkmode"; link.rel = "stylesheet"; link.href = "assets/css/darkmode.css";
+      document.head.appendChild(link);
+    }
+    if (!dark && link) link.parentNode.removeChild(link);
+    show("nightmode", dark); show("nightmode-Mob", dark);
+    show("daymode", !dark); show("daymode-Mob", !dark);
+  }
+  window.addEventListener("load", function () {
+    apply();
+    new MutationObserver(apply).observe(body, { attributes: true, attributeFilter: ["theme-mode"] });
+  });
+})();
+`
+
+// loadPatched serves index.html and darkmode.js without the browser's dark
+// mode detection (light by default), plus the FygoOS theme script.
 func loadPatched() {
 	for _, f := range []string{"/index.html", "/assets/js/darkmode.js"} {
 		b, err := os.ReadFile(filepath.Join(*wwwDir, f))
@@ -98,6 +127,10 @@ func loadPatched() {
 		}
 		patched[f] = bytes.ReplaceAll(b, []byte("(prefers-color-scheme: dark)"), []byte("(prefers-color-scheme: no-auto-dark)"))
 	}
+	patched["/index.html"] = bytes.Replace(patched["/index.html"],
+		[]byte(`<script src="assets/js/darkmode.js"></script>`),
+		[]byte(`<script src="assets/js/darkmode.js"></script>`+"\n  "+`<script src="fygoos-theme.js"></script>`), 1)
+	patched["/fygoos-theme.js"] = []byte(themeScript)
 	patched["/"] = patched["/index.html"]
 }
 

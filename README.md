@@ -17,7 +17,7 @@ Test your LAN and Wi-Fi speed against your NAS, right from the FygoOS desktop.
 - **Opens in a FygoOS window** through the system gateway: no port to open, works over HTTPS, FygoOS login required.
 - **Optional external access** on a port, for other devices, remote access or a reverse proxy. Turn it on and change the port in the app settings; changes apply within 5 seconds.
 - **No Docker**: a small Go server replaces nginx. One package for ARM64 and x86-64.
-- **Light theme** by default.
+- **Follows the FygoOS theme**, light or dark, and switches live. Light when opened outside FygoOS.
 
 <table>
   <tr>
