@@ -84,7 +84,7 @@ Output: `dist/openspeedtest.fpk`, unsigned, for local install.
 
 | Path | Content |
 |---|---|
-| `src/` | Go server: serves the web UI, streams the download test, discards uploads. Listens on `app.sock` for the gateway, and on the TCP port (localhost only unless external access is on). |
+| `src/` | Go server: serves the web UI, streams the download test, discards uploads. Socket and port handling come from [gateway-fygoos](https://github.com/ValentinDoche/gateway-fygoos). |
 | `package/manifest` | App metadata. |
 | `package/cmd/` | Lifecycle scripts. `main` starts, stops and checks the server; the callbacks save the settings. |
 | `package/wizard/` | Install and settings forms. |

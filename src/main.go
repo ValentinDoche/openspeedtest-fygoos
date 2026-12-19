@@ -1,9 +1,7 @@
 // OpenSpeedTest server for FygoOS, without nginx or Docker.
 //
-// It always listens on a Unix socket for the FygoOS gateway, and on the TCP
-// port from the settings file: on 127.0.0.1 only, or on all addresses when
-// external access is on. The settings file is re-read every 5 seconds, so
-// changes apply without a restart.
+// Listening (Unix socket for the FygoOS window, port on 127.0.0.1 or on all
+// addresses with external access) comes from gateway-fygoos.
 package main
 
 import (
@@ -13,15 +11,14 @@ import (
 	"flag"
 	"io"
 	"log"
-	"net"
 	"net/http"
 	"os"
-	"os/signal"
 	"path/filepath"
 	"strconv"
 	"strings"
-	"syscall"
 	"time"
+
+	gateway "github.com/ValentinDoche/gateway-fygoos"
 )
 
 const (
@@ -135,85 +132,12 @@ func loadPatched() {
 	patched["/"] = patched["/index.html"]
 }
 
-// wantedAddr returns the TCP address to listen on: the port on 127.0.0.1, or
-// on all addresses when external access is on. Empty when no valid port is set.
-func wantedAddr() string {
-	b, _ := os.ReadFile(*settings)
-	on, port := false, 0
-	for _, l := range strings.Split(string(b), "\n") {
-		k, v, _ := strings.Cut(strings.TrimSpace(l), "=")
-		switch k {
-		case "port_access":
-			on = v == "true"
-		case "port":
-			port, _ = strconv.Atoi(v)
-		}
-	}
-	if port < 1024 || port > 65535 {
-		return ""
-	}
-	if on {
-		return ":" + strconv.Itoa(port)
-	}
-	return "127.0.0.1:" + strconv.Itoa(port)
-}
-
 func main() {
 	flag.Parse()
 	rand.Read(chunk)
 	loadPatched()
-	h := handler()
-
-	os.Remove(*sockPath)
-	ul, err := net.Listen("unix", *sockPath)
-	if err != nil {
+	// Socket for the FygoOS window, port from the settings (shared gateway).
+	if err := gateway.Serve(context.Background(), handler(), *sockPath, *settings); err != nil {
 		log.Fatal(err)
-	}
-	os.Chmod(*sockPath, 0666)
-	go http.Serve(ul, h)
-	log.Printf("listening on %s", *sockPath)
-
-	var tcp *http.Server
-	current, failed := "", ""
-	sync := func() {
-		want := wantedAddr()
-		if want == current {
-			return
-		}
-		if tcp != nil {
-			tcp.Shutdown(context.Background())
-			log.Printf("closed %s", current)
-			tcp, current = nil, ""
-		}
-		if want == "" {
-			return
-		}
-		ln, err := net.Listen("tcp", want)
-		if err != nil {
-			if failed != want {
-				log.Printf("cannot listen on %s: %v (retrying every 5 s)", want, err)
-				failed = want
-			}
-			return
-		}
-		failed = ""
-		tcp, current = &http.Server{Handler: h}, want
-		go tcp.Serve(ln)
-		log.Printf("listening on %s", want)
-	}
-	sync()
-
-	sig := make(chan os.Signal, 1)
-	signal.Notify(sig, syscall.SIGTERM, syscall.SIGINT)
-	tick := time.NewTicker(5 * time.Second)
-	for {
-		select {
-		case <-tick.C:
-			sync()
-		case <-sig:
-			ul.Close()
-			os.Remove(*sockPath)
-			return
-		}
 	}
 }
