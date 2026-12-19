@@ -6,7 +6,7 @@
         "type": "switch",
         "field": "wizard_port_access",
         "label": "External access",
-        "helpText": "Opens OpenSpeedTest on the port below, for other devices, remote access or a reverse proxy.",
+        "helpText": "Lets other devices reach OpenSpeedTest on the port below.",
         "initValue": "false"
       },
       {
@@ -22,10 +22,6 @@
             "message": "Use a port between 1024 and 65535"
           }
         ]
-      },
-      {
-        "type": "tips",
-        "helpText": "Reverse proxy: point it to http://<NAS IP>:<port> and allow request bodies of at least 35 MB (nginx: client_max_body_size 35m), otherwise the upload test fails. Changes apply within 5 seconds, no restart needed."
       }
     ]
   }
