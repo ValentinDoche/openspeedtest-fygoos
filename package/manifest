@@ -1,0 +1,13 @@
+appname=openspeedtest
+version=2.0.9-1
+display_name=OpenSpeedTest
+desc=Measure your LAN and Wi-Fi speed against your NAS, right from FygoOS. No Docker needed.
+source=thirdparty
+platform=all
+maintainer=ValentinD
+distributor=ValentinD
+desktop_uidir=ui
+desktop_applaunchname=openspeedtest.main
+checkport=false
+ctl_stop=true
+changelog=Opens in a FygoOS window (works over HTTPS, no port needed). Optional external access on a port, configurable in the app settings.
