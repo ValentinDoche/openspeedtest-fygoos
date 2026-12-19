@@ -6,11 +6,6 @@
 
 Test your LAN and Wi-Fi speed against your NAS, right from the FygoOS desktop.
 
-![FygoOS](https://img.shields.io/badge/FygoOS-manual%20install-2f80ed)
-![Architectures](https://img.shields.io/badge/arch-arm64%20%7C%20x86--64-555)
-![No Docker](https://img.shields.io/badge/Docker-not%20needed-success)
-![Go](https://img.shields.io/badge/Go-server-00ADD8?logo=go&logoColor=white)
-![OpenSpeedTest](https://img.shields.io/badge/OpenSpeedTest-2.0.9-orange)
 [![Release](https://img.shields.io/github/v/release/ValentinDoche/openspeedtest-fygoos?include_prereleases&label=release)](../../releases/latest)
 
 <img src="docs/screenshots/hero.png" width="860" alt="OpenSpeedTest running in a FygoOS window">
