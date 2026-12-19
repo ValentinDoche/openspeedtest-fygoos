@@ -11,4 +11,4 @@ desktop_uidir=ui
 desktop_applaunchname=openspeedtest.main
 checkport=false
 ctl_stop=true
-changelog=The port now always answers on the NAS itself; External access opens it to the network. With External access on, the desktop icon can open a new browser tab.
+changelog=The port now always answers on the NAS itself; External access opens it to the network. With External access on, the desktop icon can open a new browser tab. Security headers on the page, no directory listings, safer settings writes.
