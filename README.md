@@ -41,7 +41,7 @@
 <table>
   <tr>
     <td width="45%"><img src="docs/screenshots/install.png" alt="Install wizard"></td>
-    <td width="55%"><img src="docs/screenshots/app-center-2.0.9-2.png" alt="OpenSpeedTest in the App Center"></td>
+    <td width="55%"><img src="docs/screenshots/app-center-2.0.9-4.png" alt="OpenSpeedTest in the App Center"></td>
   </tr>
   <tr>
     <td align="center"><sub>Install wizard</sub></td>
@@ -60,8 +60,8 @@ Changes apply within 5 seconds.
 
 <table>
   <tr>
-    <td><img src="docs/screenshots/settings.png" alt="External access settings"></td>
-    <td><img src="docs/screenshots/settings-general.png" alt="Gateway access path"></td>
+    <td><img src="docs/screenshots/settings-2.0.9-4.png" alt="External access settings"></td>
+    <td><img src="docs/screenshots/settings-general-2.0.9-4.png" alt="Gateway access path"></td>
   </tr>
   <tr>
     <td align="center"><sub>External access and port</sub></td>
