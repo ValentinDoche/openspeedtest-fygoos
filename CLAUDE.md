@@ -6,7 +6,8 @@ OpenSpeedTest packaged for FygoOS (fnOS), native, no Docker. Repo https://github
 
 - English everywhere (code, commits, README, package texts). One commit per feature. No Co-Authored-By or other attribution line.
 - LF line endings (scripts in CRLF break on the NAS). On Windows, Python writes with `newline='\n'`, `encoding='utf-8'`.
-- Ask the user before any download (file, source, size). Push only when asked. Releases only through CI: push tag `v<manifest version>`; `.github/workflows/release.yml` lints, builds, runs `tests/integration.sh` and publishes `dist/openspeedtest.fpk` only if everything passes (see `../CLAUDE.md`).
+- Downloads of upstream releases need no confirmation. Push only when asked. Releases only through CI: push tag `v<manifest version>`; `.github/workflows/release.yml` lints, builds, runs `tests/integration.sh` and publishes `dist/openspeedtest.fpk` only if everything passes (see `../CLAUDE.md`).
+- Never change the gateway-fygoos sources from here; report what the gateway lacks.
 - `.gitignore`: `dist/`, `.cache/`, `package/app/{bin,www,licenses}/` (built or downloaded).
 
 ## Manifest
@@ -69,7 +70,7 @@ Icon, title, one sentence, release badge only, screenshots provided by the user 
 
 ## Project specifics
 
-- **Own server instead of the gateway command**: `src/main.go` serves OpenSpeedTest directly and uses only `gateway.Serve` from [gateway-fygoos](https://github.com/ValentinDoche/gateway-fygoos) (library, pinned in `src/go.mod`, currently v1.1.0: `go get github.com/ValentinDoche/gateway-fygoos@vX.Y.Z`; v1.1.0 brings header and idle timeouts, connection tracking) for the socket, the port and the settings reload. Started by `cmd/main` with `-www`, `-socket`, `-prefix`, `-settings`.
+- **Own server instead of the gateway command**: `src/main.go` serves OpenSpeedTest directly and uses only `gateway.Serve` from [gateway-fygoos](https://github.com/ValentinDoche/gateway-fygoos) (library, pinned in `src/go.mod`, currently v1.1.2: `go get github.com/ValentinDoche/gateway-fygoos@vX.Y.Z`; v1.1.0 brings header and idle timeouts, connection tracking) for the socket, the port and the settings reload. Started by `cmd/main` with `-www`, `-socket`, `-prefix`, `-settings`.
 - **Routes** (prefix `/app/openspeedtest` optional, so socket and port share one handler): `/downloading` streams 30 MB of random data, `/upload` discards the body (up to 35 MB), `OPTIONS` answers CORS, everything else is static `www/` without directory listings.
 - **Security headers** on the page: CSP with the inline scripts allowed by SHA-256 (computed at startup from the patched `index.html`), `style-src 'unsafe-inline'` (inline style attributes), `connect-src *` (testing another server with `?Host=`), no `frame-ancestors` (embedding is a supported use); `nosniff`, `Referrer-Policy: no-referrer`.
 - **Theme**: `index.html` and `darkmode.js` are served with `(prefers-color-scheme: dark)` replaced (light by default), and `fygoos-theme.js` loaded after `darkmode.js`. In a FygoOS window it reads `theme-mode` on the parent `<body>` and adds or removes OpenSpeedTest's `darkmode.css`, live. Outside FygoOS: light.
