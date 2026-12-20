@@ -1,5 +1,5 @@
 appname=openspeedtest
-version=2.0.9-3
+version=2.0.9-4
 display_name=OpenSpeedTest
 desc=<p>Measure your LAN and Wi-Fi speed against your NAS: download, upload, ping and jitter.</p><h4>Reverse proxy</h4><ul><li>Turn on External access in the app settings.</li><li>Allow 35 MB uploads: <code>client_max_body_size 35m</code></li></ul><p><br><a href="https://github.com/ValentinDoche/openspeedtest-fygoos">Package repository</a></p>
 source=thirdparty
@@ -11,4 +11,4 @@ desktop_uidir=ui
 desktop_applaunchname=openspeedtest.main
 checkport=false
 ctl_stop=true
-changelog=The port now always answers on the NAS itself; External access opens it to the network. With External access on, the desktop icon can open a new browser tab. Security headers on the page, no directory listings, safer settings writes.
+changelog=Shared gateway v1.1.3. Shorter description with the package repository link.
