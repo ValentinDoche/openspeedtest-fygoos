@@ -53,6 +53,7 @@ Output `dist/openspeedtest.fpk`. `tools/fixperms.py` sets root owner, 0755 for `
 ## Tests
 
 - `tests/integration.sh [fpk]` (default `dist/openspeedtest.fpk`) automates the checks below; run it in WSL before tagging: `wsl -d Debian --cd /mnt/d/Projects/NAS/fpk/openspeedtest-fygoos -- bash tests/integration.sh`. CI runs it too.
+- CI runs `tests/integration.sh` on x86-64 and on a native ARM64 runner (`ubuntu-24.04-arm`, job `test-arm64` in `release.yml`); both must pass before a release.
 
 WSL Debian (`MSYS_NO_PATHCONV=1 wsl -d Debian -- bash /mnt/...`), before the NAS:
 
