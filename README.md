@@ -22,7 +22,7 @@
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/window-idle.png" alt="Ready to test"></td>
+    <td width="50%"><img src="docs/screenshots/window-idle-2.0.9-5.png" alt="Ready to test"></td>
     <td width="50%"><img src="docs/screenshots/window-results.png" alt="Results"></td>
   </tr>
   <tr>
@@ -42,8 +42,8 @@ You need **FygoOS 1.2.1010 or later** (System Settings → Device Information sh
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/install.png" alt="Install form"></td>
-    <td width="50%"><img src="docs/screenshots/app-center-2.0.9-4.png" alt="OpenSpeedTest in the App Center"></td>
+    <td width="50%"><img src="docs/screenshots/install-2.0.9-5.png" alt="Install form"></td>
+    <td width="50%"><img src="docs/screenshots/app-center-2.0.9-5.png" alt="OpenSpeedTest in the App Center"></td>
   </tr>
   <tr>
     <td align="center"><sub>Install form</sub></td>
@@ -65,8 +65,8 @@ To open it from other devices, turn on **External access** in **App Settings →
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/settings-2.0.9-4.png" alt="External access and port"></td>
-    <td width="50%"><img src="docs/screenshots/settings-general-2.0.9-4.png" alt="Address in FygoOS, no port"></td>
+    <td width="50%"><img src="docs/screenshots/settings-2.0.9-5.png" alt="External access and port"></td>
+    <td width="50%"><img src="docs/screenshots/settings-general-2.0.9-5.png" alt="Address in FygoOS, no port"></td>
   </tr>
   <tr>
     <td align="center"><sub>External access and port</sub></td>
