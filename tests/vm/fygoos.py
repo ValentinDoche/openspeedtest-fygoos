@@ -307,13 +307,14 @@ def fill_forms(page, prefix):
     for step in range(12):
         page.wait_for_timeout(4000)
         frame = next((f for f in page.frames if prefix in f.url), None)
+        login = frame.locator("input[type=password]:visible").count()  # else a search box
         for e in frame.locator("input[type=text]:visible, input:not([type]):visible, input[name=username]:visible").all():
-            if not e.input_value():
+            if login and not e.input_value():
                 e.fill("tester")
         for e in frame.locator("input[type=password]:visible").all():
             e.fill(password)
         page.wait_for_timeout(1000)
-        for name in ("Create account", "Sign up", "Log ?in", "Sign ?in", "Skip.*", "Continue.*", "Get started", "Next", "Complete.*", "Finish.*", "Go to .*", "Done"):
+        for name in ("Create account", "Sign up", "Log ?in", "Sign ?in", "Skip for now", "Skip", "Continue.*", "Get started", "Next", "Complete.*", "Finish.*", "Go to .*", "Done"):
             b = frame.locator("button:visible, a[role=button]:visible, input[type=submit]:visible").filter(
                 has_text=re.compile(rf"^\s*{name}\s*$", re.I))
             if b.count() and b.first.is_enabled():
@@ -461,6 +462,11 @@ def test_app(page, manifest, ui, new, previous=None):
     desktop(page)
     page.mouse.move(700, 600)
     page.wait_for_timeout(1000)
+    # The bar about FygoOS updates is not part of the desktop.
+    page.evaluate("""() => { for (const e of document.querySelectorAll('div')) {
+        const r = e.getBoundingClientRect();
+        if (r.height > 10 && r.height < 90 && r.width < 800 && /updates available/.test(e.textContent)) { e.style.visibility = 'hidden'; e.querySelectorAll('*').forEach(x => x.style.visibility = 'hidden'); }
+    } }""")
     page.screenshot(path="shots/readme/background.png")  # before any app: the desktop as it comes
 
     if previous:
