@@ -83,3 +83,9 @@ Written for the person who installs the app: plain words, one idea per point, wh
 - **Upstream web files**: OpenSpeedTest publishes no release assets or checksums. Source: `github.com/openspeedtest/Docker-Image`, `files/www` at the release tag (v2.0.9, commit `eed264cf815b249c4b357f0437e5dccd71c3222d`), from `raw.githubusercontent.com`. `www.sha256` pins the commit and each file's SHA-256. Skipped: `downloading` and `upload` (served by the Go server), `hosted.html` (widget pointing to openspeedtest.com), `README.md`, `.gitignore`.
 - **Update procedure**: `tools/pin-www.sh <version>` (downloads the tag's files, checks each against the git blob hash of the tagged tree, rewrites `www.sha256`), set `version=<version>-1`, build, test in WSL, push the tag.
 - **Known limits**: the port serves plain HTTP (use HTTPS through a reverse proxy beyond the LAN); the FygoOS window shares the FygoOS origin; results depend on the browser (OpenSpeedTest applies a 4% overhead factor); no result history (`saveData` off).
+
+## Scope
+
+- This repo only. A session working here handles this repo and nothing else: the other repos in `../` are read for context, never changed from here.
+- Issues of the other repos are not handled here. A need found for another repo may be opened as an issue in that repo; its discussion, implementation and release belong to that repo.
+- Cause outside this repo: when a bug or a vulnerability has its cause outside this repo (the upstream app, a dependency, the gateway, FygoOS), explain it to the owner and wait for the answer before starting a workaround here. Analysis may start at once, implementation may not. Give: where the cause is, what is proven and what is not, and the options (work around it here, report it upstream, change the configuration, do nothing).
