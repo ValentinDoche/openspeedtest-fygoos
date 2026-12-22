@@ -258,6 +258,15 @@ def answers(app):
         time.sleep(5)
     check("running", status == "running", status)
     check("port answers", code == "no port" or bool(re.fullmatch("[234]..", code)), code)
+    if status != "running":
+        logs(app)
+
+
+def logs(app):
+    """What a failed start left behind."""
+    print(ssh(f"ps -eo pid,etime,stat,wchan:20,args | grep -v ' \\[' | grep -E '{app}|cmd/' | grep -v grep | cut -c1-250; df -h / /vol1; free -m; "
+              f"tail -n 40 /var/apps/{app}/var/*.log /var/apps/{app}/var/*.out; "
+              "tail -n 15 /var/log/trim_app_center/error.log /var/log/trim_app_center/info.log | cut -c1-400"))
 
 
 def window(page, title, prefix):
@@ -323,8 +332,7 @@ def fill_forms(page, prefix):
 def collage(page, window):
     """hero: the app window on the desktop of a new FygoOS (background)."""
     image = lambda name: "data:image/png;base64," + base64.b64encode(open(f"shots/readme/{name}.png", "rb").read()).decode()
-    p = page.context.new_page()
-    p.set_viewport_size({"width": 1516, "height": 853})
+    p = page.context.browser.new_page(viewport={"width": 1516, "height": 853})
     p.set_content(f"""<body style="margin:0;background:url({image("background")}) 0 0/1516px 853px">
         <img src="{image(window)}" style="position:absolute;left:366px;top:106px;width:1100px;border-radius:10px;
         box-shadow:0 18px 50px rgba(0,0,0,.45)"></body>""")
