@@ -20,7 +20,7 @@ import shlex
 import subprocess
 import sys
 import time
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import TimeoutError, sync_playwright
 
 URL = "http://127.0.0.1:5666/"
 password = open("password").read().strip()
@@ -55,7 +55,7 @@ def button(page, *names, inside="body"):
     """The first enabled button with one of these texts, or None. FygoOS gives
     its buttons other accessible names, so get_by_role does not find them."""
     for name in names:
-        b = page.locator(inside).last.locator("button:visible", has_text=re.compile(rf"^\s*{name}\s*$"))
+        b = page.locator(inside).last.locator("button:not(.semi-button-loading):visible", has_text=re.compile(rf"^\s*{name}\s*$"))
         if b.count() and b.last.is_enabled():
             return name, b.last
     return None
@@ -239,7 +239,10 @@ def install(page, app, fpk, version, form=False):
         b = button(page, "Agree", "Continue installation", "Update", "Upgrade", "Next", "Continue", "Confirm", "OK",
                    "Finish", "Done", "Install", inside="[role=dialog]:visible")
         if b:
-            b[1].click(timeout=5000)
+            try:
+                b[1].click(timeout=5000)
+            except TimeoutError:  # the dialog closed or changed meanwhile
+                pass
     return False
 
 
@@ -270,7 +273,7 @@ def window(page, title, prefix):
         page.wait_for_timeout(3000)
     page.wait_for_timeout(5000)
     shot(page, "window")
-    status = page.request.get(URL.rstrip("/") + prefix + "/").status
+    status = page.request.get(URL.rstrip("/") + prefix + "/", headers={"Referer": URL}).status
     check("opens in a FygoOS window", ok and status < 400, f"HTTP {status}")
     return frame
 
@@ -301,7 +304,7 @@ def fill_forms(page, prefix):
         for e in frame.locator("input[type=password]:visible").all():
             e.fill(password)
         page.wait_for_timeout(1000)
-        for name in ("Create account", "Sign up", "Log ?in", "Sign ?in", "Skip.*", "Continue.*", "Get started", "Next", "Finish.*", "Go to .*", "Done"):
+        for name in ("Create account", "Sign up", "Log ?in", "Sign ?in", "Skip.*", "Continue.*", "Get started", "Next", "Complete.*", "Finish.*", "Go to .*", "Done"):
             b = frame.locator("button:visible, a[role=button]:visible, input[type=submit]:visible").filter(
                 has_text=re.compile(rf"^\s*{name}\s*$", re.I))
             if b.count() and b.first.is_enabled():
@@ -376,13 +379,18 @@ def app_settings(page, title, tab=None):
         page.wait_for_timeout(3000)
 
 
-def images(page, title):
+def app_page(page, title):
+    """App Center > Installed > the app."""
     desktop(page)
     open_icon(page, "App Center")
     page.get_by_text("Installed", exact=True).first.click()
     page.wait_for_timeout(3000)
     page.get_by_text(title, exact=True).locator("visible=true").last.click()
     page.wait_for_timeout(4000)
+
+
+def images(page, title):
+    app_page(page, title)
     crop(page, "app-center", [1100, 640])
     app_settings(page, title)
     crop(page, "settings-general", [1100, 640])
@@ -397,10 +405,31 @@ def read_app(manifest, ui):
     return m["appname"].strip(), m["display_name"].strip(), m["version"].strip(), entry, m.get("os_min_version", "").strip()
 
 
-def uninstall(app):
-    ssh(f"appcenter-cli stop {app}; sleep 3; appcenter-cli uninstall {app} < /dev/null")
-    time.sleep(8)
-    status = ssh(f"appcenter-cli status {app}")
+def uninstall(page, app, title):
+    """App Center > the app > arrow next to Open > Uninstall, keeping the data."""
+    app_page(page, title)
+    box = button(page, "Open")[1].bounding_box()
+    page.mouse.click(box["x"] + box["width"] + 14, box["y"] + box["height"] / 2)
+    page.wait_for_timeout(1500)
+    shot(page, "uninstall")
+    page.get_by_text("Uninstall", exact=True).locator("visible=true").last.click()
+    status, last, end = "", "", time.time() + 180
+    while time.time() < end:
+        page.wait_for_timeout(3000)
+        text = dialog(page)
+        if text[:60] != last:
+            last = text[:60]
+            print("dialog:", text[:250], flush=True)
+            shot(page, "uninstall")
+        b = text and button(page, "Uninstall", "Next", "Continue", "Confirm", "OK", "Finish", "Done", inside="[role=dialog]:visible")
+        if b:
+            try:
+                b[1].click(timeout=5000)
+            except TimeoutError:  # the dialog closed or changed meanwhile
+                pass
+        status = ssh(f"appcenter-cli status {app}")
+        if status == "noinstall":
+            break
     check("uninstall", status == "noinstall", status)
 
 
@@ -412,7 +441,7 @@ def minimum(page, manifest, ui, new):
     if check(f"install {version}", install(page, app, new, version)):
         answers(app)
         window(page, entry["title"], entry["gatewayPrefix"])
-    uninstall(app)
+    uninstall(page, app, title)
     if fails:
         sys.exit(f"{len(fails)} check(s) failed: " + ", ".join(fails))
 
@@ -440,7 +469,7 @@ def test_app(page, manifest, ui, new, previous=None):
                 check("settings kept", ssh(f"cat /var/apps/{app}/var/settings") == settings)
                 if share:
                     check("data kept", ssh(f'cat "{share}/fygoos-test"') == "keep")
-        uninstall(app)
+        uninstall(page, app, title)
 
     print(f"##### new install of {version}")
     if check(f"install {version}", install(page, app, new, version, form=True)):

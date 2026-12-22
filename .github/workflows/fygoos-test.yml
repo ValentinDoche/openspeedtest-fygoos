@@ -22,6 +22,8 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # the release notes link to commits
 
       - name: Get the VM scripts
         uses: actions/checkout@v4
@@ -29,6 +31,20 @@ jobs:
           repository: ValentinDoche/openspeedtest-fygoos
           ref: ${{ github.repository == 'ValentinDoche/openspeedtest-fygoos' && github.sha || 'main' }}
           path: .fygoos
+
+      - name: Release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          previous="$(gh release list --exclude-drafts --exclude-pre-releases --json tagName --jq '.[].tagName' | grep -vxF "v$(sed -n 's/^version=//p' package/manifest)" | head -n 1 || true)"
+          python3 .fygoos/tests/vm/release_notes.py "$previous" > release-notes.md
+          cat release-notes.md
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-notes
+          path: release-notes.md
+          retention-days: 7
 
       - uses: actions/download-artifact@v4
         with:
