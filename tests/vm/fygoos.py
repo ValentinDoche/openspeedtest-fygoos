@@ -99,14 +99,14 @@ def open_icon(page, name):
 
 
 def crop(page, name, size):
-    """Save the window or dialog of about this size for the README."""
+    """Save the window or dialog of about this size for the README, return its box."""
     boxes = page.evaluate("""([w, h]) => [...document.querySelectorAll('*')].map(e => e.getBoundingClientRect())
         .filter(b => Math.abs(b.width - w) < 25 && Math.abs(b.height - h) < 25 && b.x >= 0 && b.y >= 0)
         .map(b => ({x: b.x, y: b.y, width: b.width, height: b.height}))""", size)
     if boxes:
         page.screenshot(path=f"shots/readme/{name}.png", clip=boxes[-1])
-    else:
-        print(f"no {name} window of about {size} to save")
+        return boxes[-1]
+    print(f"no {name} window of about {size} to save")
 
 
 def setup(page):
@@ -257,10 +257,10 @@ def answers(app):
 
 
 def window(page, title, prefix):
-    """The desktop icon opens the app in a FygoOS window."""
+    """The desktop icon opens the app in a FygoOS window. Returns its frame."""
     desktop(page)
     open_icon(page, title)
-    ok = False
+    ok, frame = False, None
     for _ in range(20):
         frame = next((f for f in page.frames if prefix in f.url), None)
         ok = frame is not None and frame.evaluate("document.body && document.body.querySelectorAll('*').length > 5")
@@ -271,7 +271,69 @@ def window(page, title, prefix):
     shot(page, "window")
     status = page.request.get(URL.rstrip("/") + prefix + "/").status
     check("opens in a FygoOS window", ok and status < 400, f"HTTP {status}")
-    crop(page, "window-idle", [1100, 640])
+    return frame
+
+
+def arr_login(app, api):
+    """Radarr, Sonarr and Prowlarr ask for a login first: set it with their API."""
+    port = ssh(f"sed -n 's/^port=//p' /var/apps/{app}/var/settings")
+    key = ssh(f"cat $(find /vol1 -maxdepth 4 -path '*/{share_name()}/config.xml' | head -n 1) | sed -n 's:.*<ApiKey>\\(.*\\)</ApiKey>.*:\\1:p'")
+    url = f"http://127.0.0.1:{port}/app/{app}/api/{api}/config/host"
+    host = json.loads(ssh(f"curl -s -m 10 -H 'X-Api-Key: {key}' {url}"))
+    host.update(authenticationMethod="forms", authenticationRequired="enabled",
+                username="tester", password=password, passwordConfirmation=password)
+    code = ssh(f"curl -s -m 10 -o /dev/null -w '%{{http_code}}' -X PUT -H 'X-Api-Key: {key}' "
+               f"-H 'Content-Type: application/json' --data-raw {shlex.quote(json.dumps(host))} {url}/{host['id']}")
+    print("login set:", code)
+    ssh(f"appcenter-cli stop {app}; sleep 3; appcenter-cli start {app}")
+    answers(app)
+
+
+def fill_forms(page, prefix):
+    """Create the first account of an app, or sign in, until no form is left."""
+    for step in range(12):
+        page.wait_for_timeout(4000)
+        frame = next((f for f in page.frames if prefix in f.url), None)
+        for e in frame.locator("input[type=text]:visible, input:not([type]):visible, input[name=username]:visible").all():
+            if not e.input_value():
+                e.fill("tester")
+        for e in frame.locator("input[type=password]:visible").all():
+            e.fill(password)
+        page.wait_for_timeout(1000)
+        for name in ("Create account", "Sign up", "Log ?in", "Sign ?in", "Skip.*", "Continue.*", "Get started", "Next", "Finish.*", "Go to .*", "Done"):
+            b = frame.locator("button:visible, a[role=button]:visible, input[type=submit]:visible").filter(
+                has_text=re.compile(rf"^\s*{name}\s*$", re.I))
+            if b.count() and b.first.is_enabled():
+                print("form: click", b.first.inner_text().strip())
+                b.first.click(timeout=5000)
+                break
+        else:
+            if frame.locator("input[type=password]:visible").count():
+                frame.locator("input[type=password]:visible").last.press("Enter")
+                print("form: press Enter")
+                continue
+            return
+        shot(page, "form")
+
+
+def app_images(page, app, title, prefix):
+    """The app itself, past its first login: hero (the desktop) and window."""
+    arr = {"radarr": "v3", "sonarr": "v3", "prowlarr": "v1"}
+    if app in arr:
+        arr_login(app, arr[app])
+    window(page, title, prefix)
+    if app in (*arr, "qui", "cleanuparr"):
+        fill_forms(page, prefix)
+        page.wait_for_timeout(5000)
+    page.mouse.move(5, 5)
+    box = crop(page, "window", [1100, 640])
+    if app == "openspeedtest" and box:
+        crop(page, "window-idle", [1100, 640])
+        page.mouse.click(box["x"] + 301, box["y"] + 582)  # Start
+        page.wait_for_timeout(50000)
+        page.mouse.move(5, 5)
+        crop(page, "window-results", [1100, 640])
+    page.screenshot(path="shots/readme/hero.png")
 
 
 def external_access(page, app, title):
@@ -367,8 +429,13 @@ def test_app(page, manifest, ui, new, previous=None):
         window(page, entry["title"], entry["gatewayPrefix"])
         try:
             images(page, title)
+            app_images(page, app, entry["title"], entry["gatewayPrefix"])
         except Exception as e:
-            print("README images:", str(e)[:300])
+            shot(page, "images-error")
+            print("README images:", str(e)[:600])
+        wanted = set(re.findall(r"docs/screenshots/([a-z-]*[a-z])(?:-\d[^\"/]*)?\.png", open("README.md", encoding="utf-8").read()))
+        missing = sorted(w for w in wanted if not os.path.exists(f"shots/readme/{w}.png"))
+        check("every image of the README", not missing, " ".join(missing) or f"{len(wanted)} images")
         if os.path.exists("package/wizard/config"):
             external_access(page, app, title)
     print(ssh("appcenter-cli list"))
