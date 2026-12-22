@@ -249,7 +249,7 @@ def install(page, app, fpk, version, form=False):
     return False
 
 
-def answers(app):
+def answers(app, previous=False):
     """The app runs and its port answers (a 5xx means it is still starting)."""
     status, code, end = "", "", time.time() + 180
     while time.time() < end:
@@ -259,6 +259,10 @@ def answers(app):
         if status == "running" and (code == "no port" or re.fullmatch("[234]..", code)):
             break
         time.sleep(5)
+    if previous:
+        # Already published: the new version may be the one that repairs it.
+        print(f"note the previous version is {status}, its port answers {code}", flush=True)
+        return
     check("running", status == "running", status)
     check("port answers", code == "no port" or bool(re.fullmatch("[234]..", code)), code)
     if status != "running":
@@ -477,7 +481,7 @@ def test_app(page, manifest, ui, new, previous=None):
         print(f"##### upgrade from {old} to {version}")
         old_version = old.removesuffix("-PREVIEW")
         if check(f"install {old}", install(page, app, previous, old_version)):
-            answers(app)
+            answers(app, previous=True)
             settings = ssh(f"cat /var/apps/{app}/var/settings")
             if share:
                 ssh(f'd="{share}"; [ -n "$d" ] && echo keep > "$d/fygoos-test"')
