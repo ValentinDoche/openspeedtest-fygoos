@@ -12,6 +12,7 @@
 Reads the password of the VM from ./password. Every screen goes to shots/, the
 README images to shots/readme/.
 """
+import base64
 import json
 import os
 import re
@@ -316,8 +317,21 @@ def fill_forms(page, prefix):
         shot(page, "form")
 
 
+def collage(page, window):
+    """hero: the app window on the desktop of a new FygoOS (background)."""
+    image = lambda name: "data:image/png;base64," + base64.b64encode(open(f"shots/readme/{name}.png", "rb").read()).decode()
+    p = page.context.new_page()
+    p.set_viewport_size({"width": 1516, "height": 853})
+    p.set_content(f"""<body style="margin:0;background:url({image("background")}) 0 0/1516px 853px">
+        <img src="{image(window)}" style="position:absolute;left:366px;top:106px;width:1100px;border-radius:10px;
+        box-shadow:0 18px 50px rgba(0,0,0,.45)"></body>""")
+    p.wait_for_timeout(1500)
+    p.screenshot(path="shots/readme/hero.png")
+    p.close()
+
+
 def app_images(page, app, title, prefix):
-    """The app itself, past its first login: hero (the desktop) and window."""
+    """The app itself, past its first login: window and hero."""
     arr = {"radarr": "v3", "sonarr": "v3", "prowlarr": "v1"}
     if app in arr:
         arr_login(app, arr[app])
@@ -333,7 +347,7 @@ def app_images(page, app, title, prefix):
         page.wait_for_timeout(50000)
         page.mouse.move(5, 5)
         crop(page, "window-results", [1100, 640])
-    page.screenshot(path="shots/readme/hero.png")
+    collage(page, "window-results" if app == "openspeedtest" else "window")
 
 
 def external_access(page, app, title):
@@ -407,6 +421,11 @@ def test_app(page, manifest, ui, new, previous=None):
     app, title, version, entry, _ = read_app(manifest, ui)
     share = f"$(find /vol1 -maxdepth 3 -type d -name {shlex.quote(share_name())} 2>/dev/null | head -n 1)" if share_name() else ""
 
+    desktop(page)
+    page.mouse.move(700, 600)
+    page.wait_for_timeout(1000)
+    page.screenshot(path="shots/readme/background.png")  # before any app: the desktop as it comes
+
     if previous:
         old = previous.rsplit("/", 1)[-1].removesuffix(".fpk")
         print(f"##### upgrade from {old} to {version}")
@@ -434,7 +453,7 @@ def test_app(page, manifest, ui, new, previous=None):
             shot(page, "images-error")
             print("README images:", str(e)[:600])
         wanted = set(re.findall(r"docs/screenshots/([a-z-]*[a-z])(?:-\d[^\"/]*)?\.png", open("README.md", encoding="utf-8").read()))
-        missing = sorted(w for w in wanted if not os.path.exists(f"shots/readme/{w}.png"))
+        missing = sorted(w for w in wanted | {"background"} if not os.path.exists(f"shots/readme/{w}.png"))
         check("every image of the README", not missing, " ".join(missing) or f"{len(wanted)} images")
         if os.path.exists("package/wizard/config"):
             external_access(page, app, title)

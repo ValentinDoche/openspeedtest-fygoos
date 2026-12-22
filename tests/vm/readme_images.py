@@ -1,9 +1,9 @@
-"""Replace the README images with those taken on FygoOS.
+"""Replace the images of the README with those taken on FygoOS.
 
   readme_images.py <folder of new images> <version>
 
-Only the images the README already has: docs/screenshots/<name>[-<version>].png.
-The version in the name keeps browsers and GitHub from showing the old image.
+The README names them docs/screenshots/<name>[-<version>].png. The version in
+the name keeps browsers and GitHub from showing the old image.
 """
 import pathlib
 import re
@@ -11,15 +11,19 @@ import shutil
 import sys
 
 new, version = pathlib.Path(sys.argv[1]), sys.argv[2]
+folder = pathlib.Path("docs/screenshots")
 readme = pathlib.Path("README.md")
 text = readme.read_text(encoding="utf-8")
 for image in sorted(new.glob("*.png")):
-    for old in pathlib.Path("docs/screenshots").glob("*.png"):
-        if re.fullmatch(re.escape(image.stem) + r"(-\d.*)?", old.stem):
-            name = f"{image.stem}-{version}.png"
-            text = text.replace(f"docs/screenshots/{old.name}", f"docs/screenshots/{name}")
-            old.unlink()
-            shutil.copy(image, old.with_name(name))
-            print(old.name, "->", name)
-            break
+    pattern = re.escape(image.stem) + r"(-\d[^\"/]*)?\.png"
+    name = f"{image.stem}-{version}.png"
+    text, used = re.subn(f"docs/screenshots/{pattern}", f"docs/screenshots/{name}", text)
+    if used or (image.stem == "background" and "docs/screenshots/hero" in text):
+        folder.mkdir(parents=True, exist_ok=True)
+        for old in folder.glob("*.png"):
+            if re.fullmatch(pattern, old.name):
+                old.unlink()
+        # The bare desktop under the hero image keeps its name.
+        shutil.copy(image, folder / ("background.png" if image.stem == "background" else name))
+        print(image.name)
 readme.write_text(text, encoding="utf-8", newline="\n")
