@@ -4,7 +4,7 @@
 
 # OpenSpeedTest for FygoOS
 
-[OpenSpeedTest](https://openspeedtest.com), the HTML5 network speed test, packaged for the FygoOS (fnOS) App Center to test your LAN and Wi-Fi speed against your NAS.
+[OpenSpeedTest](https://openspeedtest.com) measures the speed between your device and your NAS, over Wi-Fi or cable. This package installs it on FygoOS (fnOS), without Docker.
 
 [![Release](https://img.shields.io/github/v/release/ValentinDoche/openspeedtest-fygoos?include_prereleases&label=release)](../../releases/latest)
 
@@ -14,17 +14,16 @@
 
 ## Features
 
-- **Opens in a FygoOS window** through the system gateway: no port to open, works over HTTPS, FygoOS login required.
-- **Port on the NAS itself** at `http://127.0.0.1:<port>`, always on.
-- **Optional external access** on the same port, for other devices, remote access or a reverse proxy, and the choice to open the desktop icon in a FygoOS window or a new browser tab. Changes apply within 5 seconds.
-- **No Docker**: a small Go server replaces nginx. One package for ARM64 and x86-64.
-- **Open to every FygoOS user**, not only admins.
-- **Follows the FygoOS theme**, light or dark, and switches live. Light when opened outside FygoOS.
+- Opens in a window on the FygoOS desktop, for every FygoOS user.
+- Closed to your network by default.
+- Can be opened to other devices if you want.
+- Follows the light or dark theme of FygoOS.
+- Works on ARM64 and x86-64 NAS, with the same package.
 
 <table>
   <tr>
-    <td><img src="docs/screenshots/window-idle.png" alt="Ready to test"></td>
-    <td><img src="docs/screenshots/window-results.png" alt="Test results"></td>
+    <td width="50%"><img src="docs/screenshots/window-idle.png" alt="Ready to test"></td>
+    <td width="50%"><img src="docs/screenshots/window-results.png" alt="Results"></td>
   </tr>
   <tr>
     <td align="center"><sub>Ready to test</sub></td>
@@ -34,74 +33,92 @@
 
 ## Install
 
-1. Download `openspeedtest.fpk` from the [latest release](../../releases/latest), or [build it](#build).
-2. In FygoOS, open **App Center → Manual install** and pick the file. The package is unsigned, so FygoOS shows a warning.
-3. Pick the port and whether to turn on external access (you can change both later), then open **OpenSpeedTest** from the desktop.
+1. Download `openspeedtest.fpk` from the [latest release](../../releases/latest).
+2. In FygoOS, open **App Center → Manual install** and pick the file. FygoOS shows a warning because the package is not signed.
+3. Choose the port and whether to turn on External access. You can change both later.
+4. Open **OpenSpeedTest** from the desktop and start the test.
 
 <table>
   <tr>
-    <td width="45%"><img src="docs/screenshots/install.png" alt="Install wizard"></td>
-    <td width="55%"><img src="docs/screenshots/app-center-2.0.9-4.png" alt="OpenSpeedTest in the App Center"></td>
+    <td width="50%"><img src="docs/screenshots/install.png" alt="Install form"></td>
+    <td width="50%"><img src="docs/screenshots/app-center-2.0.9-4.png" alt="OpenSpeedTest in the App Center"></td>
   </tr>
   <tr>
-    <td align="center"><sub>Install wizard</sub></td>
-    <td align="center"><sub>Installed in the App Center</sub></td>
+    <td align="center"><sub>Install form</sub></td>
+    <td align="center"><sub>OpenSpeedTest in the App Center</sub></td>
   </tr>
 </table>
 
-## Port and external access
+## Who can open OpenSpeedTest
 
-The desktop window uses the FygoOS gateway at `/app/openspeedtest/`, so it needs no port. OpenSpeedTest also has a port (default 3000), set in **App Settings → Settings → Edit**:
+After the install, every FygoOS user can open OpenSpeedTest from the desktop. Unless you turned on External access, nothing is open on your network.
 
-- **External access off**: the port only answers on the NAS itself (`http://127.0.0.1:<port>`).
-- **External access on**: other devices, remote access or a reverse proxy can reach OpenSpeedTest on the port. You can then choose whether the desktop icon opens a FygoOS window or a new browser tab.
+To open it from other devices, turn on **External access** in **App Settings → Settings → Edit**. Then go to `http://<NAS IP>:3000`, for example `http://192.168.1.20:3000`. OpenSpeedTest has no login: anyone on your network can then run a test.
 
-Changes apply within 5 seconds.
+| | External access off | External access on |
+|---|---|---|
+| FygoOS desktop | Yes | Yes |
+| Other apps on the NAS, at `http://127.0.0.1:3000` | Yes | Yes |
+| Other devices on your network | No | Yes |
 
 <table>
   <tr>
-    <td><img src="docs/screenshots/settings-2.0.9-4.png" alt="External access settings"></td>
-    <td><img src="docs/screenshots/settings-general-2.0.9-4.png" alt="Gateway access path"></td>
+    <td width="50%"><img src="docs/screenshots/settings-2.0.9-4.png" alt="External access and port"></td>
+    <td width="50%"><img src="docs/screenshots/settings-general-2.0.9-4.png" alt="Address in FygoOS, no port"></td>
   </tr>
   <tr>
     <td align="center"><sub>External access and port</sub></td>
-    <td align="center"><sub>Gateway path, no port</sub></td>
+    <td align="center"><sub>Address in FygoOS, no port</sub></td>
   </tr>
 </table>
 
-Behind a reverse proxy, point it to `http://<NAS IP>:<port>` and allow request bodies of at least 35 MB (nginx: `client_max_body_size 35m`), or the upload test fails.
+### Other settings
 
-The port serves plain HTTP: beyond your LAN, use HTTPS through a reverse proxy. The FygoOS window shares the FygoOS origin, like every app opened through the gateway.
+You find these in **App Settings → Settings → Edit** too:
+
+- **Port**: 3000 by default. Change it if another app already uses it.
+- **Desktop icon opens**: a FygoOS window, or a new browser tab. The tab only works with External access on.
+
+### Reverse proxy
+
+To use OpenSpeedTest from the internet, put a reverse proxy with HTTPS in front of it:
+
+- Turn on External access and point the proxy to `http://<NAS IP>:3000`.
+- Allow uploads of at least 35 MB, or the upload test fails (nginx: `client_max_body_size 35m`).
+
+### Security
+
+- Port 3000 uses HTTP, without encryption. On the internet, only use it through a reverse proxy with HTTPS.
+- The FygoOS window shares its address with FygoOS, so a security flaw in OpenSpeedTest could reach your FygoOS session. Opening OpenSpeedTest in a new browser tab avoids it.
 
 ## Updates
 
-OpenSpeedTest has no built-in updater: new versions come as new packages. A GitHub workflow checks for new OpenSpeedTest releases every 8 hours and opens an issue when one is out.
+Install the new `.fpk` over the old one. This repository checks for new OpenSpeedTest versions every 8 hours.
 
-## Build
+## For developers
 
-Requirements: Go, Python 3, curl and [fnpack](https://developer.fnnas.com/docs/cli/fnpack/).
+### Build
+
+You need Go, Python 3, curl and [fnpack](https://developer.fnnas.com/docs/cli/fnpack/).
 
 ```bash
 FNPACK=/path/to/fnpack ./build.sh
 ```
 
-The script downloads the OpenSpeedTest web files matching `version` in `package/manifest` from the [Docker-Image](https://github.com/openspeedtest/Docker-Image) repository at the pinned release commit, checks them against the SHA-256 sums in `www.sha256`, compiles the server and packs `dist/openspeedtest.fpk` (unsigned, for local install). For a new OpenSpeedTest version, run `tools/pin-www.sh <version>` first.
+The result is `dist/openspeedtest.fpk`. The script downloads the official OpenSpeedTest web files, checks them against `www.sha256` and builds the server. For a new OpenSpeedTest version, run `tools/pin-www.sh <version>` first.
 
-## How it works
+### How it works
 
-A small Go server replaces OpenSpeedTest's nginx: it serves the web files, streams the download test and discards uploads. It listens on the gateway socket and on the port through the [gateway-fygoos](https://github.com/ValentinDoche/gateway-fygoos) library, and adds security headers (CSP with hashed inline scripts) to the page.
+A small Go server replaces the nginx server of the official version. It sends the web page and the test data, and throws away what you upload. The [gateway-fygoos](https://github.com/ValentinDoche/gateway-fygoos) library connects it to the FygoOS window and to port 3000.
 
 | Path | Content |
 |---|---|
-| `src/` | Go server. |
-| `www.sha256` | Pinned OpenSpeedTest release commit and web file checksums. |
-| `package/manifest` | App metadata. |
-| `package/cmd/` | Lifecycle scripts. `main` starts, stops and checks the server; the callbacks save the settings. |
-| `package/wizard/` | Install and settings forms. |
-| `package/app/ui/config` | Desktop entry using the FygoOS gateway (`/app/openspeedtest`). |
-| `tools/pin-www.sh` | Pins the web files of a new OpenSpeedTest release in `www.sha256`. |
-| `tools/fixperms.py` | Sets file owners and modes in the `.fpk` (needed when building on Windows). |
+| `package/` | What FygoOS installs: app details, start and stop scripts, settings forms, icons. |
+| `src/` | The Go server. |
+| `www.sha256` | The OpenSpeedTest version and the checksums of its files. |
+| `tests/integration.sh` | Installs and runs the package, then checks it. |
+| `tools/` | Scripts used by `build.sh`, and `pin-www.sh` for new versions. |
 
 ## Credits
 
-[OpenSpeedTest](https://github.com/openspeedtest/Speed-Test) by OpenSpeedTest™, MIT licensed. The package ships the unmodified official web files and their license (`app/licenses/`). This repository adds the FygoOS packaging and the server.
+[OpenSpeedTest](https://github.com/openspeedtest/Speed-Test) is made by OpenSpeedTest™ (MIT license). This package contains the unmodified official web files and their license. This repository adds the server and what FygoOS needs.
