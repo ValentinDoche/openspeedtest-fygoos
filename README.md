@@ -8,7 +8,7 @@
 
 [![Release](https://img.shields.io/github/v/release/ValentinDoche/openspeedtest-fygoos?label=release)](../../releases/latest)
 
-<img src="docs/screenshots/hero.png" width="860" alt="OpenSpeedTest running in a FygoOS window">
+<img src="docs/screenshots/hero-2.0.9-5.png" width="860" alt="OpenSpeedTest running in a FygoOS window">
 
 </div>
 
@@ -23,7 +23,7 @@
 <table>
   <tr>
     <td width="50%"><img src="docs/screenshots/window-idle-2.0.9-5.png" alt="Ready to test"></td>
-    <td width="50%"><img src="docs/screenshots/window-results.png" alt="Results"></td>
+    <td width="50%"><img src="docs/screenshots/window-results-2.0.9-5.png" alt="Results"></td>
   </tr>
   <tr>
     <td align="center"><sub>Ready to test</sub></td>
