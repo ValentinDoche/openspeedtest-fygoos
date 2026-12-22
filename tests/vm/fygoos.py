@@ -165,7 +165,8 @@ def volume(page):
 
 def update(browser, page):
     version = "dpkg-query -W -f '${Version}' trim"
-    before = ssh(version)
+    boot = "cat /proc/sys/kernel/random/boot_id"
+    before, old_boot = ssh(version), ssh(boot)
     desktop(page)
     open_icon(page, "System Settings")
     page.get_by_text("Update & Restore", exact=True).locator("visible=true").last.click()
@@ -180,12 +181,14 @@ def update(browser, page):
     button(page, "Confirm")[1].click()
     # FygoOS downloads, installs, restarts, then finishes and restarts its web
     # page: ready once the desktop is there twice in a row without a dialog.
+    # The new version is announced before the restart, with the old App Center
+    # still running: wait for another boot.
     ready, end = 0, time.time() + 1500
     while ready < 2 and time.time() < end:
         time.sleep(20)
         p = None
         try:
-            if ssh(version) == before:
+            if ssh(version) == before or ssh(boot) in ("", old_boot):
                 continue
             p = browser.new_page(viewport={"width": 1516, "height": 853}, locale="en-US")
             desktop(p)
@@ -450,7 +453,7 @@ def minimum(page, manifest, ui, new):
     if check(f"install {version}", install(page, app, new, version)):
         answers(app)
         window(page, entry["title"], entry["gatewayPrefix"])
-    uninstall(page, app, title)
+        uninstall(page, app, title)
     if fails:
         sys.exit(f"{len(fails)} check(s) failed: " + ", ".join(fails))
 
@@ -483,7 +486,7 @@ def test_app(page, manifest, ui, new, previous=None):
                 check("settings kept", ssh(f"cat /var/apps/{app}/var/settings") == settings)
                 if share:
                     check("data kept", ssh(f'cat "{share}/fygoos-test"') == "keep")
-        uninstall(page, app, title)
+            uninstall(page, app, title)
 
     print(f"##### new install of {version}")
     if check(f"install {version}", install(page, app, new, version, form=True)):
