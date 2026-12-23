@@ -121,12 +121,17 @@ A small Go server replaces the nginx server of the official version. It sends th
 | Path | Content |
 |---|---|
 | `package/` | What FygoOS installs: app details, start and stop scripts, settings forms, icons. |
-| `src/` | The Go server. |
+| `src/` | The Go server and its tests (`go test ./...`). |
 | `www.sha256` | The OpenSpeedTest version and the checksums of its files. |
 | `tests/integration.sh` | Installs and runs the package, then checks it. |
-| `tools/` | Scripts used by `build.sh`, and `pin-www.sh` for new versions. |
+| `tools/` | `fixperms.py`, used by `build.sh`, and `pin-www.sh` for new versions. |
+| `.github/workflows/release.yml` | On a version tag: builds, tests and publishes the package, then renews the images of this page. |
+| `.github/workflows/check-upstream.yml` | Checks for new versions of OpenSpeedTest and gateway-fygoos, and for known vulnerabilities in the server. |
+| `.github/workflows/issue.yml` | Opens, comments, closes and reopens issues for Claude. |
 
-This repository checks for new OpenSpeedTest versions every 8 hours, and opens an issue when there is one.
+`check-upstream.yml` runs every 8 hours, and opens an issue when there is a new OpenSpeedTest version.
+
+The release also tests the package on a real FygoOS, in a virtual machine. These test scripts, and the workflows shared with the other packages, are in [ci-fygoos](https://github.com/ValentinDoche/ci-fygoos).
 
 ## Credits
 
