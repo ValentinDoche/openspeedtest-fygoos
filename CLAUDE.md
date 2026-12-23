@@ -57,7 +57,9 @@ Output `dist/openspeedtest.fpk`. `tools/fixperms.py` sets root owner, 0755 for `
 
 ## Tests
 
-- `tests/integration.sh [fpk]` (default `dist/openspeedtest.fpk`) automates the checks below; run it in WSL before tagging: `wsl -d Debian --cd /mnt/d/Projects/NAS/fpk/openspeedtest-fygoos -- bash tests/integration.sh`. CI runs it too.
+- `tests/integration.sh [fpk]` (default `dist/openspeedtest.fpk`) automates the checks below; run it in WSL before tagging: `wsl -d Debian --cd /mnt/d/Projects/NAS/fpk/openspeedtest-fygoos -- bash tests/integration.sh`. CI runs it too. It uses ports 13000 and 13001.
+- Waits are bounded loops (`wait_code`, 10 s for a 5 s settings reload), never a fixed `sleep`.
+- A new check must fail when the behaviour it covers is broken on purpose: try it on a modified copy of the package.
 - CI runs `tests/integration.sh` on x86-64 and on a native ARM64 runner (`ubuntu-24.04-arm`, job `test-arm64` in `release.yml`); both must pass before a release.
 
 WSL Debian (`MSYS_NO_PATHCONV=1 wsl -d Debian -- bash /mnt/...`), before the NAS:
@@ -65,7 +67,11 @@ WSL Debian (`MSYS_NO_PATHCONV=1 wsl -d Debian -- bash /mnt/...`), before the NAS
 - Extract the `.fpk` then `app.tgz`; export `TRIM_APPDEST`, `TRIM_PKGVAR`, `TRIM_TEMP_LOGFILE`.
 - `wizard_port=3123 wizard_port_access=false cmd/install_callback`, `cmd/main start`, `cmd/main status` (0).
 - 200 on the socket (`curl --unix-socket .../app.sock http://x/app/openspeedtest/`) and `127.0.0.1:<port>`; LAN refused with External access off, 200 when on.
-- `config_callback` with `wizard_port_access=true wizard_open_mode=tab`: `ui/config` becomes `type url`. Port change applies within 5 s. A symlinked `settings` or `ui/config` is refused.
+- `/downloading`: 200 and 31457280 bytes; `/upload`: 200 for a 30 MB POST; both through the socket and the port.
+- The served page loads `fygoos-theme.js`, no longer contains `(prefers-color-scheme: dark)` (nor does `darkmode.js`), and its CSP holds the hash of each inline script and no other.
+- `config_callback` with `wizard_port_access=true wizard_open_mode=tab`: `ui/config` becomes `type url`. Port change applies within 5 s: the new port answers, the old one is closed, `ui/config` follows.
+- With the packaged `ui/config` put back, `upgrade_callback` restores the `type url` entry.
+- A symlinked `settings` or `ui/config` (link to a valid copy) is refused with the "symbolic link" message, and the link and its target stay as they were.
 - `cmd/main stop`, `status` returns 3, socket gone.
 - `curl -m 5` everywhere; `pkill -x`, never `pkill -f` with a pattern contained in the command. Clean up processes you start.
 - CI tests on FygoOS in an x86-64 VM: install on 1.2.1010 (`os_min_version`), then on the latest FygoOS a new install, the upgrade from the previous release, the window, the port, External access. Screens: artifact `fygoos-screens`.
