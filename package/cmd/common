@@ -29,8 +29,21 @@ server_pid() {
 
 setting() { sed -n "s/^$1=//p" "${SETTINGS}" 2>/dev/null; }
 
-port_in_use() {
-  ss -Hltn "( sport = :$1 )" 2>/dev/null | grep -q .
+# The saved port, without the leading zeros that versions up to 2.0.9-6 accepted.
+saved_port() { setting port | sed 's/^0*//'; }
+
+# Is a port held by something else than our server, on any address? ss shows the
+# PID of our own processes only (all of them as root): a listener without a PID
+# belongs to another user. If ss does not even show our server on its Unix
+# socket, its PIDs tell nothing: trust the saved port while the server runs.
+port_taken() {
+  local pid listeners
+  listeners="$(ss -Hltnp "( sport = :$1 )" 2>/dev/null)"
+  [ -n "$listeners" ] || return 1
+  pid="$(server_pid)" || return 0
+  grep -qv "pid=$pid," <<< "$listeners" || return 1
+  ss -Hlxp 2>/dev/null | grep "pid=$pid," >/dev/null && return 0
+  [ "$(saved_port)" != "$1" ]
 }
 
 # Write stdin to $1. The scripts may run as root: refuse a symbolic link, write
@@ -50,7 +63,7 @@ safe_write() {
 # the external port. ui/config is read live by FygoOS (/var/apps_ui/<app>
 # links to target/ui).
 write_entry() {
-  local port="$(setting port)" mode="window"
+  local port="$(saved_port)" mode="window"
   [ "$(setting port_access)" = "true" ] && [ "$(setting open_mode)" = "tab" ] && mode="tab"
   local open
   if [ "$mode" = "tab" ]; then
@@ -75,21 +88,19 @@ JSON
 # Save the wizard values for the server, which re-reads them every 5 s, then
 # update the desktop entry.
 write_settings() {
-  local access="false" port="${wizard_port:-3000}" mode="window"
+  local access="false" port="${wizard_port:-$(saved_port)}" mode="window"
+  port="${port:-3000}"
   [ "${wizard_port_access:-false}" = "true" ] && access="true"
   [ "${wizard_open_mode:-$(setting open_mode)}" = "tab" ] && mode="tab"
   case "$port" in
-    ''|*[!0-9]*) fail "The port must be a number between 1024 and 65535." ;;
+    *[!0-9]*) fail "The port must be a number between 1024 and 65535." ;;
+    0*) fail "The port must not start with a zero." ;;
   esac
   [ "$port" -ge 1024 ] && [ "$port" -le 65535 ] \
     || fail "The port must be a number between 1024 and 65535."
 
-  # The port is always in use (localhost or external): check it unless we
-  # already hold it.
-  if ! { [ "$(setting port)" = "$port" ] && server_pid >/dev/null; } \
-    && port_in_use "$port"; then
-    fail "Port $port is already used on the NAS. Choose another one."
-  fi
+  # The server always listens on the port (localhost or external).
+  port_taken "$port" && fail "Port $port is already used on the NAS. Choose another one."
 
   mkdir -p "${TRIM_PKGVAR}" || fail "Cannot write ${SETTINGS}."
   safe_write "${SETTINGS}" <<EOF

@@ -29,7 +29,7 @@ OpenSpeedTest packaged for FygoOS (fnOS), native, no Docker. Repo https://github
 ## Access: socket, port, External access, Window / New tab
 
 - The server listens on `${TRIM_APPDEST}/app.sock` (FygoOS window, prefix `/app/openspeedtest`) and on the chosen port (default 3000): `127.0.0.1` when External access is off, all addresses otherwise. Settings re-read every 5 s.
-- `$TRIM_PKGVAR/settings`: `port_access=`, `port=`, `open_mode=window|tab`, written by `write_settings` (`cmd/common`) from `install_callback` and `config_callback`. Port checked: 1024-65535, free unless already held by our server.
+- `$TRIM_PKGVAR/settings`: `port_access=`, `port=`, `open_mode=window|tab`, written by `write_settings` (`cmd/common`) from `install_callback` and `config_callback`. Port checked: 1024-65535, no leading zero, held by nothing else than our server (PID from `ss -Hltnp`, which only shows PIDs of the same user; if it does not show our server at all, the saved port is trusted while the server runs). No port given: the saved one, then 3000.
 - `write_entry` rewrites `${TRIM_APPDEST}/ui/config`: gateway iframe (`gatewayPrefix=/app/openspeedtest`, `gatewaySocket=app.sock`) or, with External access + `open_mode=tab`, `"type":"url","protocol":"http","port":"<port>","url":"/"`. `upgrade_callback` calls it again.
 - The scripts may run as root: `safe_write` refuses a symlinked target, writes a temp file in the same folder, then `mv -f`.
 - Desktop entry for every user (`allUsers:true`): a speed test is useful to all FygoOS users.
@@ -71,6 +71,7 @@ WSL Debian (`MSYS_NO_PATHCONV=1 wsl -d Debian -- bash /mnt/...`), before the NAS
 - `/downloading`: 200 and 31457280 bytes; `/upload`: 200 for a 30 MB POST; both through the socket and the port.
 - The served page loads `fygoos-theme.js`, no longer contains `(prefers-color-scheme: dark)` (nor does `darkmode.js`), and its CSP holds the hash of each inline script and no other.
 - `config_callback` with `wizard_port_access=true wizard_open_mode=tab`: `ui/config` becomes `type url`. Port change applies within 5 s: the new port answers, the old one is closed, `ui/config` follows.
+- Changing the port then going back at once is accepted. The saved port held by another program, or a leading zero (`03123`), is refused; an empty `wizard_port` keeps the saved port, without the leading zeros that versions up to 2.0.9-6 could save.
 - With the packaged `ui/config` put back, `upgrade_callback` restores the `type url` entry.
 - A symlinked `settings` or `ui/config` (link to a valid copy) is refused with the "symbolic link" message, and the link and its target stay as they were.
 - `cmd/main stop`, `status` returns 3, socket gone.

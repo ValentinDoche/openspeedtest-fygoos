@@ -23,9 +23,11 @@ wait_code() { # expected (regex), url: retry for 10 s (settings are re-read ever
   while c="$(code "$2")"; [[ ! "$c" =~ ^($1)$ ]] && [ "$SECONDS" -lt "$end" ]; do sleep 0.5; done
   echo "$c"
 }
+saved_port() { sed -n 's/^port=//p' "$W/var/settings"; }
 entry() { grep -c "$1" "$W/app/ui/config"; }
 dump() { echo "--- error file"; cat "$W/err" 2>/dev/null; echo "--- logs"; tail -n 30 "$W"/var/*.log "$W"/var/*.out 2>/dev/null; }
-cleanup() { bash "$W/pkg/cmd/main" stop >/dev/null 2>&1; rm -rf "$W"; }
+holder=""
+cleanup() { [ -n "$holder" ] && kill "$holder" 2>/dev/null; bash "$W/pkg/cmd/main" stop >/dev/null 2>&1; rm -rf "$W"; }
 trap cleanup EXIT
 
 mkdir -p "$W/pkg" "$W/app" "$W/var"
@@ -84,6 +86,11 @@ check "packaged desktop entry is a window" 1 "$(entry '"type": "iframe"')"
 check upgrade_callback 0 "$(cmd upgrade_callback)"
 check "desktop entry is a tab after the upgrade" 1 "$(entry "\"type\": \"url\".*\"port\": \"$PORT\"")"
 
+# The server keeps the old port for up to 5 s: going back to it at once is fine.
+check "port change, then back" "0 0" "$(for p in "$NEW_PORT" "$PORT"; do wizard_port=$p wizard_port_access=true wizard_open_mode=tab cmd config_callback; done | xargs)"
+check "previous port saved" "$PORT" "$(saved_port)"
+check "previous port answers" "$OK" "$(wait_code "$OK" "http://127.0.0.1:$PORT$PREFIX/")"
+
 check "port change" 0 "$(wizard_port=$NEW_PORT wizard_port_access=true wizard_open_mode=tab cmd config_callback)"
 check "new port answers" "$OK" "$(wait_code "$OK" "http://$lan:$NEW_PORT$PREFIX/")"
 check "old port closed" 000 "$(wait_code 000 "http://127.0.0.1:$PORT$PREFIX/")"
@@ -96,6 +103,23 @@ check "localhost port still answers" "$OK" "$(wait_code "$OK" "http://127.0.0.1:
 check "desktop entry back to window" 1 "$(entry '"type": "iframe"')"
 
 check "port 80 refused" 1 "$(wizard_port=80 cmd config_callback)"
+cp "$W/var/settings" "$W/settings.bak"
+check "leading zero refused" 1 "$(wizard_port=0$PORT wizard_port_access=false wizard_open_mode=tab cmd config_callback)"
+cp "$W/settings.bak" "$W/var/settings"
+check "empty port accepted" 0 "$(wizard_port="" wizard_port_access=false wizard_open_mode=tab cmd config_callback)"
+check "empty port keeps the saved one" "$PORT" "$(saved_port)"
+# A port saved with a leading zero by an older version is cleaned up; the same
+# port typed that way is still refused.
+sed -i 's/^port=/port=0/; s/^port_access=.*/port_access=true/; s/^open_mode=.*/open_mode=tab/' "$W/var/settings"
+check "saved leading zero, typed again: refused" 1 "$(wizard_port=0$PORT wizard_port_access=true wizard_open_mode=tab cmd config_callback)"
+check "saved leading zero, upgrade_callback" 0 "$(cmd upgrade_callback)"
+check "saved leading zero gone from the desktop entry" 1 "$(entry "\"port\": \"$PORT\"")"
+cp "$W/config.packaged" "$W/app/ui/config"
+check "saved leading zero, empty port accepted" 0 "$(wizard_port="" wizard_port_access=true wizard_open_mode=tab cmd config_callback)"
+check "saved leading zero gone from the settings" "$PORT" "$(saved_port)"
+check "desktop entry without the leading zero" 1 "$(entry "\"port\": \"$PORT\"")"
+mv "$W/settings.bak" "$W/var/settings"
+cp "$W/config.packaged" "$W/app/ui/config"
 # Each link points to a valid copy, so only the symbolic link check can refuse
 # it. The values asked for differ from the saved ones: a write would show.
 for f in var/settings app/ui/config; do
@@ -111,6 +135,18 @@ done
 check stop 0 "$(cmd main stop)"
 check "status after stop" 3 "$(cmd main status)"
 check "socket removed" no "$([ -e "$W/app/app.sock" ] && echo yes || echo no)"
+
+# Another program takes the saved port while the server is stopped: the server
+# starts for the FygoOS window, but saving that port again is refused.
+perl -MIO::Socket::INET -e '$s = IO::Socket::INET->new(Listen => 1, LocalAddr => "127.0.0.1", LocalPort => shift) or die; sleep 60' "$PORT" &
+holder=$!
+for _ in {1..50}; do ss -Hltn "( sport = :$PORT )" | grep -q . && break; sleep 0.1; done
+check "start with the port taken" 0 "$(cmd main start)"
+rm -f "$W/err"
+check "saved port held by another program refused" 1 "$(wizard_port=$PORT wizard_port_access=false wizard_open_mode=tab cmd config_callback)"
+check "held port message" "Port $PORT is already used on the NAS\. Choose another one\." "$(cat "$W/err" 2>/dev/null)"
+kill "$holder"; wait "$holder" 2>/dev/null; holder=""
+check "stop with the port taken" 0 "$(cmd main stop)"
 
 # A killed server leaves its socket behind. A start whose server fails (no page
 # to serve) must not take that socket for its own.
