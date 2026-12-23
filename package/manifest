@@ -1,5 +1,5 @@
 appname=openspeedtest
-version=2.0.9-6
+version=2.0.9-7
 display_name=OpenSpeedTest
 desc=<p>Measure your LAN and Wi-Fi speed against your NAS: download, upload, ping and jitter.</p><h4>Reverse proxy</h4><ul><li>Turn on External access in the app settings.</li><li>Allow 35 MB uploads: <code>client_max_body_size 35m</code></li></ul><p><br><a href="https://github.com/ValentinDoche/openspeedtest-fygoos">Package repository</a></p>
 source=thirdparty
@@ -12,4 +12,4 @@ desktop_uidir=ui
 desktop_applaunchname=openspeedtest.main
 checkport=false
 ctl_stop=true
-changelog=The upload test works from another OpenSpeedTest page (?Host=), uploads over 35 MB are refused with an error, and options in the address are kept. Built with Go 1.27.5, shared gateway v1.2.0.
+changelog=Security update of the shared gateway, v1.2.1 (changes: https://github.com/ValentinDoche/gateway-fygoos/compare/v1.2.0...v1.2.1).
