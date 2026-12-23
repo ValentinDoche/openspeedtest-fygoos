@@ -1,5 +1,23 @@
 # Changelog
 
+## 2.0.9-8
+
+OpenSpeedTest 2.0.9 ([upstream release notes](https://github.com/openspeedtest/Docker-Image/releases/tag/v2.0.9)).
+
+### Fixes
+
+- The install form and the app settings say that External access opens the app without a login; the app settings also say that a new browser tab needs External access. ([dbb6c03](https://github.com/ValentinDoche/openspeedtest-fygoos/commit/dbb6c03))
+- The reverse proxy note in the App Center asks for External access only when the proxy needs it: on another device, or in Docker with its own network. ([ac4a5ad](https://github.com/ValentinDoche/openspeedtest-fygoos/commit/ac4a5ad))
+- A port already used by another program is refused in the app settings, even when it is the saved one. ([4bb898f](https://github.com/ValentinDoche/openspeedtest-fygoos/commit/4bb898f))
+- Going back to the previous port right after changing it is no longer refused. ([4bb898f](https://github.com/ValentinDoche/openspeedtest-fygoos/commit/4bb898f))
+- A failed start is reported as an error, even after the server was killed. ([902fee7](https://github.com/ValentinDoche/openspeedtest-fygoos/commit/902fee7))
+- The app is shown as running when its folder is reached through a symbolic link. ([902fee7](https://github.com/ValentinDoche/openspeedtest-fygoos/commit/902fee7))
+- The checksum in the package matches its content. ([bbeac14](https://github.com/ValentinDoche/openspeedtest-fygoos/commit/bbeac14))
+
+### CI/CD
+
+- The build packs only the OpenSpeedTest files whose checksum is verified. ([cc45357](https://github.com/ValentinDoche/openspeedtest-fygoos/commit/cc45357))
+
 ## 2.0.9-7
 
 OpenSpeedTest 2.0.9 ([upstream release notes](https://github.com/openspeedtest/Docker-Image/releases/tag/v2.0.9)).

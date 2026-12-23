@@ -1,5 +1,5 @@
 appname=openspeedtest
-version=2.0.9-7
+version=2.0.9-8
 display_name=OpenSpeedTest
 desc=<p>Measure your LAN and Wi-Fi speed against your NAS: download, upload, ping and jitter.</p><h4>Reverse proxy</h4><ul><li>Proxy on another device, or in Docker with its own network: turn on External access in App Settings.</li><li>Allow 35 MB uploads: <code>client_max_body_size 35m</code></li></ul><p><br><a href="https://github.com/ValentinDoche/openspeedtest-fygoos">Package repository</a></p>
 source=thirdparty
@@ -12,4 +12,4 @@ desktop_uidir=ui
 desktop_applaunchname=openspeedtest.main
 checkport=false
 ctl_stop=true
-changelog=Security update of the shared gateway, v1.2.1 (changes: https://github.com/ValentinDoche/gateway-fygoos/compare/v1.2.0...v1.2.1).
+changelog=Clearer texts on External access: no login, needed for a new browser tab, not always for a reverse proxy. Fixes: port already in use refused, return to the previous port accepted, failed start reported, package checksum.
