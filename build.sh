@@ -11,6 +11,16 @@ cd "$(dirname "$0")"
 FNPACK="${FNPACK:-fnpack}"
 PIN="$PWD/www.sha256"
 
+# Windows has a python3 that only opens the Microsoft Store: run it to know.
+PYTHON=python3
+"$PYTHON" -I -c '' 2> /dev/null || PYTHON=python
+"$PYTHON" -I -c '' 2> /dev/null || { echo "Python 3 not found" >&2; exit 1; }
+for tool in go curl sha256sum; do
+  command -v "$tool" > /dev/null || { echo "$tool not found" >&2; exit 1; }
+done
+(cd package && command -v "$FNPACK" > /dev/null) \
+  || { echo "fnpack not found: set FNPACK to its full path" >&2; exit 1; }
+
 VERSION="$(sed -n 's/^version=//p' package/manifest | cut -d- -f1)"
 [ "$(sed -n 's/^# version //p' "$PIN")" = "$VERSION" ] \
   || { echo "www.sha256 is not for OpenSpeedTest $VERSION: run tools/pin-www.sh $VERSION" >&2; exit 1; }
@@ -26,7 +36,7 @@ grep -v '^#' "$PIN" | while read -r _ path; do
 done
 (cd "$CACHE" && grep -v '^#' "$PIN" | sha256sum -c --quiet -)
 
-rm -rf package/app/www package/app/licenses
+rm -rf package/app/www package/app/licenses package/*.fpk
 mkdir -p package/app/licenses package/app/bin
 cp -r "$CACHE" package/app/www
 mv package/app/www/License.md package/app/licenses/OpenSpeedTest-License.md
@@ -37,7 +47,7 @@ for arch in arm64 amd64; do
 done
 
 (cd package && "$FNPACK" build --nosign)
+"$PYTHON" -I tools/fixperms.py package/*.fpk
 mkdir -p dist
 mv package/*.fpk dist/openspeedtest.fpk
-python -I tools/fixperms.py dist/openspeedtest.fpk
 echo "Built dist/openspeedtest.fpk (OpenSpeedTest $VERSION)"
