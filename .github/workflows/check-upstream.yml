@@ -46,6 +46,72 @@ jobs:
 
           To update: run \`tools/pin-www.sh ${latest#v}\` (it downloads the web files of the new tag, checks them against the tagged tree and pins their SHA-256 in \`www.sha256\`), set \`version\` in \`package/manifest\` to \`${latest#v}-1\`, run \`./build.sh\`, and push the tag \`v<version>\`: CI tests it on FygoOS and publishes it."
 
+  # Known vulnerabilities in Go or a dependency, reached by the server's code.
+  govulncheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: src/go.mod
+          cache: false
+
+      - name: Install govulncheck
+        run: go install golang.org/x/vuln/cmd/govulncheck@v1.11.0
+
+      - name: Scan the server
+        id: scan
+        working-directory: src
+        run: |
+          go version
+          report="$RUNNER_TEMP/govulncheck.txt"
+          code=0
+          govulncheck ./... > "$report" || code=$?
+          cat "$report"
+          if [ "$code" -eq 0 ]; then
+            exit 0
+          fi
+          # 3: vulnerabilities found. Anything else: the scan itself failed.
+          [ "$code" -eq 3 ] || exit "$code"
+
+          ids=$(sed -n 's/^Vulnerability #[0-9]*: \(GO-[0-9-]*\).*/\1/p' "$report" | sort -Vu)
+          [ -n "$ids" ] || { echo "Cannot read the vulnerability IDs."; exit 1; }
+          echo "$ids" > "$RUNNER_TEMP/ids.txt"
+          echo "found=true" >> "$GITHUB_OUTPUT"
+
+      - name: Open an issue for a new vulnerability
+        if: steps.scan.outputs.found == 'true'
+        working-directory: src
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # New: an ID in no issue, open or closed, title or body.
+          known=$(gh issue list --state all --limit 1000 --json title,body --jq '.[] | .title, .body')
+          new=""
+          while read -r id; do
+            grep -qwF -- "$id" <<< "$known" || new="$id"
+          done < "$RUNNER_TEMP/ids.txt"
+          if [ -z "$new" ]; then
+            echo "Every vulnerability is already in an issue."
+            exit 0
+          fi
+
+          # The title names the newest new ID, the body lists them all.
+          title="govulncheck: $new"
+          others=$(($(wc -l < "$RUNNER_TEMP/ids.txt") - 1))
+          [ "$others" -eq 0 ] || title="$title and $others more"
+          {
+            echo "\`govulncheck ./...\` on \`src/\`, with $(go env GOVERSION):"
+            echo
+            sed 's#.*#- https://pkg.go.dev/vuln/&#' "$RUNNER_TEMP/ids.txt"
+            echo
+            echo "Standard library: raise the \`go\` line of \`src/go.mod\` to the version under \"Fixed in\". Module: update it in \`src/go.mod\`."
+            echo
+            echo "Details: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          } > "$RUNNER_TEMP/issue.md"
+          gh issue create --title "$title" --assignee "$GITHUB_REPOSITORY_OWNER" --body-file "$RUNNER_TEMP/issue.md"
+
   # A new gateway-fygoos tag is pinned by itself; only a security one is released alone.
   gateway:
     permissions:

@@ -24,7 +24,7 @@ OpenSpeedTest packaged for FygoOS (fnOS), native, no Docker. Repo https://github
 
 - `build.sh` downloads the web files of the release matching the manifest version, verifies them against `www.sha256`, caches them in `.cache/<version>/www`, copies them to `package/app/www` and the license to `package/app/licenses/OpenSpeedTest-License.md`.
 - No built-in updater: updates come as new packages.
-- `.github/workflows/check-upstream.yml`: every 8 h from midnight Paris (`0 23,7,15 * * *`), opens an issue assigned to the owner when `openspeedtest/Docker-Image` has a newer release (deduplicated by title).
+- `.github/workflows/check-upstream.yml`: every 8 h from midnight Paris (`0 23,7,15 * * *`), opens an issue assigned to the owner when `openspeedtest/Docker-Image` has a newer release (deduplicated by title). Its `govulncheck` job scans `src/` and opens an issue when a vulnerability ID is in no existing issue, open or closed.
 
 ## Access: socket, port, External access, Window / New tab
 
