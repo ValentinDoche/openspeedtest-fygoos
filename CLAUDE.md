@@ -58,6 +58,7 @@ Output `dist/openspeedtest.fpk`. `tools/fixperms.py` sets root owner, 0755 for `
 ## Tests
 
 - `tests/integration.sh [fpk]` (default `dist/openspeedtest.fpk`) automates the checks below; run it in WSL before tagging: `wsl -d Debian --cd /mnt/d/Projects/NAS/fpk/openspeedtest-fygoos -- bash tests/integration.sh`. CI runs it too. It uses ports 13000 and 13001.
+- Go tests in `src/` cover the server's routes; `release.yml` runs them (`go test ./...`) before the build.
 - Waits are bounded loops (`wait_code`, 10 s for a 5 s settings reload), never a fixed `sleep`.
 - A new check must fail when the behaviour it covers is broken on purpose: try it on a modified copy of the package.
 - CI runs `tests/integration.sh` on x86-64 and on a native ARM64 runner (`ubuntu-24.04-arm`, job `test-arm64` in `release.yml`); both must pass before a release.
