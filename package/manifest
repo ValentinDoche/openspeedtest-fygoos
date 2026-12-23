@@ -1,7 +1,7 @@
 appname=openspeedtest
 version=2.0.9-7
 display_name=OpenSpeedTest
-desc=<p>Measure your LAN and Wi-Fi speed against your NAS: download, upload, ping and jitter.</p><h4>Reverse proxy</h4><ul><li>Turn on External access in the app settings.</li><li>Allow 35 MB uploads: <code>client_max_body_size 35m</code></li></ul><p><br><a href="https://github.com/ValentinDoche/openspeedtest-fygoos">Package repository</a></p>
+desc=<p>Measure your LAN and Wi-Fi speed against your NAS: download, upload, ping and jitter.</p><h4>Reverse proxy</h4><ul><li>Proxy on another device, or in Docker with its own network: turn on External access in App Settings.</li><li>Allow 35 MB uploads: <code>client_max_body_size 35m</code></li></ul><p><br><a href="https://github.com/ValentinDoche/openspeedtest-fygoos">Package repository</a></p>
 source=thirdparty
 platform=all
 os_min_version=1.2.1010
