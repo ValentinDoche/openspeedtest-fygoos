@@ -51,3 +51,15 @@ func TestPreflightAllowsContentType(t *testing.T) {
 		}
 	}
 }
+
+func TestPrefixRedirectKeepsQuery(t *testing.T) {
+	for target, want := range map[string]string{
+		*prefix:                                 *prefix + "/",
+		*prefix + "?Run&Host=http://other:3000": *prefix + "/?Run&Host=http://other:3000",
+	} {
+		w := request(http.MethodGet, target, nil)
+		if got := w.Header().Get("Location"); w.Code != http.StatusMovedPermanently || got != want {
+			t.Errorf("%s: got %d to %q, want 301 to %q", target, w.Code, got, want)
+		}
+	}
+}

@@ -92,7 +92,11 @@ func handler() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		p := r.URL.Path
 		if p == *prefix {
-			http.Redirect(w, r, *prefix+"/", http.StatusMovedPermanently)
+			target := *prefix + "/"
+			if r.URL.RawQuery != "" {
+				target += "?" + r.URL.RawQuery
+			}
+			http.Redirect(w, r, target, http.StatusMovedPermanently)
 			return
 		}
 		// The gateway may or may not strip the prefix: accept both.
