@@ -10,6 +10,7 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
+	"errors"
 	"flag"
 	"io"
 	"log"
@@ -116,7 +117,11 @@ func handler() http.Handler {
 			}
 		case p == "/upload":
 			noStore(w)
-			io.Copy(io.Discard, http.MaxBytesReader(w, r.Body, uploadLimit))
+			_, err := io.Copy(io.Discard, http.MaxBytesReader(w, r.Body, uploadLimit))
+			var tooLarge *http.MaxBytesError
+			if errors.As(err, &tooLarge) {
+				w.WriteHeader(http.StatusRequestEntityTooLarge)
+			}
 		default:
 			if b, ok := patched[p]; ok {
 				noStore(w)

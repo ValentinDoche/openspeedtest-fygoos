@@ -24,6 +24,8 @@ func TestDownloadSize(t *testing.T) {
 func TestUpload(t *testing.T) {
 	for _, c := range []struct{ size, want int }{
 		{30 << 20, http.StatusOK},
+		{35 << 20, http.StatusOK},
+		{35<<20 + 1, http.StatusRequestEntityTooLarge},
 	} {
 		w := request(http.MethodPost, "/upload", bytes.NewReader(make([]byte, c.size)))
 		if w.Code != c.want {
