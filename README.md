@@ -37,7 +37,7 @@
 You need **FygoOS 1.2.1010 or later** (System Settings → Device Information shows your version).
 
 1. Download `openspeedtest.fpk` from the [latest release](../../releases/latest).
-2. In FygoOS, open **App Center → Manual install** and pick the file. FygoOS shows a warning because the package is not signed.
+2. In FygoOS, open **App Center → Manual Install** and pick the file. FygoOS shows a warning because the package is not signed.
 3. Choose the port and whether to turn on External access. You can change both later.
 4. Open **OpenSpeedTest** from the desktop and start the test.
 
@@ -97,7 +97,10 @@ To use OpenSpeedTest from the internet, put a reverse proxy with HTTPS in front 
 
 ## Updates
 
-Install the new `.fpk` over the old one. This repository checks for new OpenSpeedTest versions every 8 hours.
+OpenSpeedTest does not update by itself.
+
+- To be told about new versions, sign in to GitHub and choose **Watch → Custom → Releases** at the top of this page.
+- To update, download the new `openspeedtest.fpk` from the [latest release](../../releases/latest) and install it over the old one, with **App Center → Manual Install**. Your settings are kept.
 
 ## For developers
 
@@ -122,6 +125,8 @@ A small Go server replaces the nginx server of the official version. It sends th
 | `www.sha256` | The OpenSpeedTest version and the checksums of its files. |
 | `tests/integration.sh` | Installs and runs the package, then checks it. |
 | `tools/` | Scripts used by `build.sh`, and `pin-www.sh` for new versions. |
+
+This repository checks for new OpenSpeedTest versions every 8 hours, and opens an issue when there is one.
 
 ## Credits
 
