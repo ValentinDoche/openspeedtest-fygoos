@@ -53,7 +53,7 @@ None. No shared folder (`config/resource` is `{}`), no migration, no access to u
 FNPACK=/d/Projects/NAS/fpk/tools/fnpack.exe bash build.sh
 ```
 
-Output `dist/openspeedtest.fpk`. `tools/fixperms.py` sets root owner, 0755 for `cmd/*` and `bin/`, 0644 otherwise, strips CRLF from `cmd/*`.
+Output `dist/openspeedtest.fpk`. `tools/fixperms.py` sets root owner, 0755 for `cmd/*` and `bin/`, 0644 otherwise, strips CRLF from `cmd/*`. This rewrites `app.tgz`, so it also updates the manifest `checksum`, the MD5 of `app.tgz` that fnpack writes, and stops the build if the two do not match, before or after.
 
 ## Tests
 
