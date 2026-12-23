@@ -38,7 +38,11 @@ done
 
 rm -rf package/app/www package/app/licenses package/*.fpk
 mkdir -p package/app/licenses package/app/bin
-cp -r "$CACHE" package/app/www
+# Only the listed files: anything else left in the cache is not checked.
+grep -v '^#' "$PIN" | while read -r _ path; do
+  mkdir -p "$(dirname "package/app/www/$path")"
+  cp "$CACHE/$path" "package/app/www/$path"
+done
 mv package/app/www/License.md package/app/licenses/OpenSpeedTest-License.md
 
 for arch in arm64 amd64; do
