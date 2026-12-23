@@ -31,3 +31,21 @@ func TestUpload(t *testing.T) {
 		}
 	}
 }
+
+// The page uploads with Content-Type: application/octet-stream, so a browser
+// testing this server from another one (?Host=) sends a preflight first.
+func TestPreflightAllowsContentType(t *testing.T) {
+	w := request(http.MethodOptions, "/upload", nil)
+	if w.Code != http.StatusOK {
+		t.Errorf("got %d, want 200", w.Code)
+	}
+	for name, want := range map[string]string{
+		"Access-Control-Allow-Origin":  "*",
+		"Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+		"Access-Control-Allow-Headers": "Content-Type",
+	} {
+		if got := w.Header().Get(name); got != want {
+			t.Errorf("%s: got %q, want %q", name, got, want)
+		}
+	}
+}

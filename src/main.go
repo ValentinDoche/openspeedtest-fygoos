@@ -83,6 +83,7 @@ func noStore(w http.ResponseWriter) {
 	h.Set("Cache-Control", "no-store, no-cache, max-age=0, no-transform")
 	h.Set("Access-Control-Allow-Origin", "*")
 	h.Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+	h.Set("Access-Control-Allow-Headers", "Content-Type")
 }
 
 func handler() http.Handler {
