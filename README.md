@@ -4,7 +4,7 @@
 
 # OpenSpeedTest for FygoOS
 
-[OpenSpeedTest](https://openspeedtest.com) measures the speed between your device and your NAS, over Wi-Fi or cable. This package installs it on FygoOS (fnOS), without Docker.
+[OpenSpeedTest](https://openspeedtest.com) measures the speed between your device and your NAS, over Wi-Fi or cable. It does not test your internet connection: for that, use [Speedtest for FygoOS](https://github.com/ValentinDoche/speedtest-fygoos). This package installs OpenSpeedTest on FygoOS (fnOS), without Docker.
 
 [![Release](https://img.shields.io/github/v/release/ValentinDoche/openspeedtest-fygoos?label=release)](../../releases/latest)
 [![Support me on Ko-fi](https://img.shields.io/badge/Ko--fi-Support_me-2EA44F?logo=kofi&logoColor=white)](https://ko-fi.com/valentindoche/donate)
