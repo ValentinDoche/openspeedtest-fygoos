@@ -52,4 +52,4 @@ jobs:
       contents: write
       actions: write
       issues: write
-    uses: ./.github/workflows/gateway-update.yml
+    uses: ValentinDoche/ci-fygoos/.github/workflows/gateway-update.yml@main
