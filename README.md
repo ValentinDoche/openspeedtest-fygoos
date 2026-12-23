@@ -56,12 +56,12 @@ You need **FygoOS 1.2.1010 or later** (System Settings → Device Information sh
 
 After the install, every FygoOS user can open OpenSpeedTest from the desktop. Unless you turned on External access, nothing is open on your network.
 
-To open it from other devices, turn on **External access** in **App Settings → Settings → Edit**. Then go to `http://<NAS IP>:3000`, for example `http://192.168.1.20:3000`. OpenSpeedTest has no login: anyone on your network can then run a test.
+To open it from other devices, go to **App Center → Installed → OpenSpeedTest → App Settings**, then **Settings → Edit**, and turn on **External access**. Then go to `http://<NAS IP>:3000`, for example `http://192.168.1.20:3000`. OpenSpeedTest has no login: anyone on your network can then run a test.
 
 | | External access off | External access on |
 |---|---|---|
 | FygoOS desktop | Yes | Yes |
-| Other apps on the NAS, at `http://127.0.0.1:3000` | Yes | Yes |
+| Other apps on the NAS (not in Docker), at `http://127.0.0.1:3000` | Yes | Yes |
 | Other devices on your network | No | Yes |
 
 <table>
@@ -77,7 +77,7 @@ To open it from other devices, turn on **External access** in **App Settings →
 
 ### Other settings
 
-You find these in **App Settings → Settings → Edit** too:
+You find these in the same place, **App Center → Installed → OpenSpeedTest → App Settings**, then **Settings → Edit**:
 
 - **Port**: 3000 by default. Change it if another app already uses it.
 - **Desktop icon opens**: a FygoOS window, or a new browser tab. The tab only works with External access on.
@@ -86,13 +86,14 @@ You find these in **App Settings → Settings → Edit** too:
 
 To use OpenSpeedTest from the internet, put a reverse proxy with HTTPS in front of it:
 
-- Turn on External access and point the proxy to `http://<NAS IP>:3000`.
-- Allow uploads of at least 35 MB, or the upload test fails (nginx: `client_max_body_size 35m`).
+- Native proxy on the NAS (not in Docker): point it to `http://127.0.0.1:3000`. External access can stay off.
+- Proxy on another device, or in Docker with its own network: turn on External access and point it to `http://<NAS IP>:3000`.
+- In both cases, allow uploads of at least 35 MB, or the upload test fails (nginx: `client_max_body_size 35m`).
 
 ### Security
 
 - Port 3000 uses HTTP, without encryption. On the internet, only use it through a reverse proxy with HTTPS.
-- The FygoOS window shares its address with FygoOS, so a security flaw in OpenSpeedTest could reach your FygoOS session. Opening OpenSpeedTest in a new browser tab avoids it.
+- The FygoOS window shares its address with FygoOS, so a security flaw in OpenSpeedTest could reach your FygoOS session. Opening OpenSpeedTest in a new browser tab lowers this risk, but does not remove it. The tab needs External access on.
 
 ## Updates
 
