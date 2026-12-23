@@ -74,6 +74,8 @@ WSL Debian (`MSYS_NO_PATHCONV=1 wsl -d Debian -- bash /mnt/...`), before the NAS
 - With the packaged `ui/config` put back, `upgrade_callback` restores the `type url` entry.
 - A symlinked `settings` or `ui/config` (link to a valid copy) is refused with the "symbolic link" message, and the link and its target stay as they were.
 - `cmd/main stop`, `status` returns 3, socket gone.
+- After a `kill -9`, `app.sock` stays: a `start` whose server fails (no `index.html`) returns 1 with a message and `status` 3, and the next good `start` works.
+- `start`, `status` and `stop` also work when `TRIM_APPDEST` goes through a symbolic link (`server_pid` compares resolved paths).
 - `curl -m 5` everywhere; `pkill -x`, never `pkill -f` with a pattern contained in the command. Clean up processes you start.
 - CI tests on FygoOS in an x86-64 VM: install on 1.2.1010 (`os_min_version`), then on the latest FygoOS a new install, the upgrade from the previous release, the window, the port, External access. Screens: artifact `fygoos-screens`.
 

@@ -13,13 +13,16 @@ server_bin() {
   esac
 }
 
-# Print the server PID if it is running and really is our binary.
+# Print the server PID if it is running and really is our binary. /proc gives a
+# resolved path, and FygoOS may reach the app folder through a symbolic link:
+# resolve our side too.
 server_pid() {
-  local pid
+  local pid dir
   pid="$(head -n 1 "${PID_FILE}" 2>/dev/null | tr -d '[:space:]')"
   [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null || return 1
+  dir="$(readlink -f "${TRIM_APPDEST}/bin" 2>/dev/null)"
   case "$(readlink -f "/proc/${pid}/exe" 2>/dev/null)" in
-    "${TRIM_APPDEST}"/bin/openspeedtest-server-*) echo "$pid" ;;
+    "${dir:-${TRIM_APPDEST}/bin}"/openspeedtest-server-*) echo "$pid" ;;
     *) return 1 ;;
   esac
 }

@@ -112,4 +112,33 @@ check stop 0 "$(cmd main stop)"
 check "status after stop" 3 "$(cmd main status)"
 check "socket removed" no "$([ -e "$W/app/app.sock" ] && echo yes || echo no)"
 
+# A killed server leaves its socket behind. A start whose server fails (no page
+# to serve) must not take that socket for its own.
+check "start before the kill" 0 "$(cmd main start)"
+pid="$(cat "$W/var/server.pid")"
+kill -KILL "$pid"
+for _ in {1..50}; do kill -0 "$pid" 2>/dev/null || break; sleep 0.1; done
+check "killed server leaves its socket" yes "$([ -S "$W/app/app.sock" ] && echo yes || echo no)"
+mv "$W/app/www/index.html" "$W/index.html"
+rm -f "$W/err"
+check "failed start after a kill" 1 "$(cmd main start)"
+check "failed start message" "The server did not start\. See .*/server\.log\." "$(cat "$W/err" 2>/dev/null)"
+check "status after a failed start" 3 "$(cmd main status)"
+mv "$W/index.html" "$W/app/www/index.html"
+check "start after a failed start" 0 "$(cmd main start)"
+check "socket answers again" "$OK" "$(sock "http://x$PREFIX/")"
+check "last stop" 0 "$(cmd main stop)"
+
+# FygoOS may reach the app folder through a symbolic link.
+ln -s "$W/app" "$W/applink"
+export TRIM_APPDEST="$W/applink"
+check "start through a symlinked app folder" 0 "$(cmd main start)"
+holder="$(cat "$W/var/server.pid")"
+check "status through a symlinked app folder" 0 "$(cmd main status)"
+check "socket answers through a symlinked app folder" "$OK" "$(sock "http://x$PREFIX/")"
+check "stop through a symlinked app folder" 0 "$(cmd main stop)"
+check "server gone after that stop" yes "$(kill -0 "$holder" 2>/dev/null && echo no || echo yes)"
+kill "$holder" 2>/dev/null; holder=""
+export TRIM_APPDEST="$W/app"
+
 if [ "$fails" -eq 0 ]; then echo "All checks passed."; else echo "$fails check(s) failed."; exit 1; fi
