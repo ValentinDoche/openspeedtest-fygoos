@@ -9,7 +9,8 @@
       {
         "type": "switch",
         "field": "wizard_port_access",
-        "label": "External access"
+        "label": "External access",
+        "helpText": "Lets other devices on your network open OpenSpeedTest on its port, without a login."
       },
       {
         "type": "text",

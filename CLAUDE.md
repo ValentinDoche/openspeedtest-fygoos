@@ -40,7 +40,7 @@ OpenSpeedTest packaged for FygoOS (fnOS), native, no Docker. Repo https://github
 - No empty form (`[]`): FygoOS 1.2.1010 refuses the package. Leave the file out.
 - A switch that is off has no `initValue`: FygoOS shows the string `"false"` as on, and refuses a JSON boolean.
 - `wizard/install`: short `tips`, switch `wizard_port_access`, text `wizard_port`.
-- `wizard/config`: `wizard_port` ("Other apps on the NAS can reach OpenSpeedTest at http://127.0.0.1:<port>."; OpenSpeedTest has no API), switch `wizard_port_access`, radio `wizard_open_mode` "Desktop icon opens".
+- `wizard/config`: `wizard_port` ("Other apps on the NAS can reach OpenSpeedTest at http://127.0.0.1:<port>."; OpenSpeedTest has no API), switch `wizard_port_access`, radio `wizard_open_mode` "Desktop icon opens" (helpText common to all the packages: "A new browser tab needs External access."). The switch says that there is no login, in `install` too.
 - No `wizard/uninstall`. No data to keep: `TRIM_PKGVAR` only holds `settings`, `server.pid`, `server.log`.
 - Short plain helpText, no HTML entities, no over-explaining.
 
