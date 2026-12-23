@@ -44,7 +44,13 @@ jobs:
 
           Release notes: https://github.com/openspeedtest/Docker-Image/releases/tag/$latest
 
-          To update: run \`tools/pin-www.sh ${latest#v}\` (it downloads the web files of the new tag, checks them against the tagged tree and pins their SHA-256 in \`www.sha256\`), set \`version\` in \`package/manifest\` to \`${latest#v}-1\`, run \`./build.sh\`, and push the tag \`v<version>\`: CI tests it on FygoOS and publishes it."
+          To update:
+
+          1. Pull \`main\`, then run \`tools/pin-www.sh ${latest#v}\`: it downloads the web files of the new tag, checks them against the tagged tree and pins their SHA-256 in \`www.sha256\`.
+          2. Set \`version\` in \`package/manifest\` to \`${latest#v}-1\`, update the version and the upstream commit in \`CLAUDE.md\`, run \`FNPACK=<path to fnpack> bash build.sh\` and \`tests/integration.sh\`, then commit.
+          3. Add a \`## ${latest#v}-1\` section on top of \`CHANGELOG.md\`: a line with the upstream version and its release notes, then \`### Features\`, \`### Fixes\`, \`### Core\`, \`### CI/CD\`, in this order, only those with entries. List every change since the last release; the update goes under \`### Core\`. One line per change, with a link to its commit: \`- Change. ([abc1234](https://github.com/$GITHUB_REPOSITORY/commit/abc1234))\`. The release stops if the section is missing or malformed.
+          4. Write the same changes in one line in \`changelog\` of \`package/manifest\` (shown in the App Center), then commit.
+          5. Push \`main\`, then the tag \`v${latest#v}-1\`: CI tests the package on FygoOS and publishes it."
 
   # Known vulnerabilities in Go or a dependency, reached by the server's code.
   govulncheck:
