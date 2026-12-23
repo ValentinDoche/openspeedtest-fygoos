@@ -1,5 +1,28 @@
 # Changelog
 
+## 2.0.9-6
+
+OpenSpeedTest 2.0.9 ([upstream release notes](https://github.com/openspeedtest/Docker-Image/releases/tag/v2.0.9)).
+
+### Fixes
+
+- The upload test works when another OpenSpeedTest page tests this server with `?Host=`. ([6d26123](https://github.com/ValentinDoche/openspeedtest-fygoos/commit/6d26123))
+- An upload of more than 35 MB is refused with an error (413) instead of being reported as successful. ([5b4e2f8](https://github.com/ValentinDoche/openspeedtest-fygoos/commit/5b4e2f8))
+- The options in the address (`?Run`, `?Host=`, `?Test=`) are kept when the final slash is missing. ([3bc4f03](https://github.com/ValentinDoche/openspeedtest-fygoos/commit/3bc4f03))
+
+### Core
+
+- Built with Go 1.27.5; Go 1.24, used until now, no longer gets security fixes. ([6dbf4a5](https://github.com/ValentinDoche/openspeedtest-fygoos/commit/6dbf4a5))
+- Shared gateway updated: gateway-fygoos v1.2.0, no visible change in this app. ([72b85f8](https://github.com/ValentinDoche/openspeedtest-fygoos/commit/72b85f8))
+
+### CI/CD
+
+- The Go tests run before each release. ([bf5d614](https://github.com/ValentinDoche/openspeedtest-fygoos/commit/bf5d614))
+- The integration test checks the speed test itself: download, upload and served page. ([3495f89](https://github.com/ValentinDoche/openspeedtest-fygoos/commit/3495f89))
+- A scheduled check looks for known vulnerabilities in the Go code and opens an issue when it finds one. ([0501501](https://github.com/ValentinDoche/openspeedtest-fygoos/commit/0501501))
+- Files keep LF line endings on Windows. ([272608d](https://github.com/ValentinDoche/openspeedtest-fygoos/commit/272608d))
+- The shared workflows moved to ci-fygoos. ([09b4bda](https://github.com/ValentinDoche/openspeedtest-fygoos/commit/09b4bda))
+
 ## 2.0.9-5
 
 OpenSpeedTest 2.0.9 ([upstream release notes](https://github.com/openspeedtest/Docker-Image/releases/tag/v2.0.9)).
