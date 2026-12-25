@@ -59,39 +59,11 @@ safe_write() {
   fail "Cannot write $target."
 }
 
-# Desktop entry: a FygoOS window through the gateway, or a new browser tab on
-# the external port. ui/config is read live by FygoOS (/var/apps_ui/<app>
-# links to target/ui).
-write_entry() {
-  local port="$(saved_port)" mode="window"
-  [ "$(setting port_access)" = "true" ] && [ "$(setting open_mode)" = "tab" ] && mode="tab"
-  local open
-  if [ "$mode" = "tab" ]; then
-    open="\"type\": \"url\", \"protocol\": \"http\", \"port\": \"$port\", \"url\": \"/\""
-  else
-    open="\"type\": \"iframe\", \"protocol\": \"\", \"gatewayPrefix\": \"/app/openspeedtest\", \"gatewaySocket\": \"app.sock\", \"url\": \"/app/openspeedtest/\""
-  fi
-  safe_write "${TRIM_APPDEST}/ui/config" <<JSON
-{
-  ".url": {
-    "openspeedtest.main": {
-      "title": "OpenSpeedTest",
-      "icon": "images/icon_{0}.png",
-      $open,
-      "allUsers": true
-    }
-  }
-}
-JSON
-}
-
-# Save the wizard values for the server, which re-reads them every 5 s, then
-# update the desktop entry.
+# Save the wizard values for the server, which re-reads them every 5 s.
 write_settings() {
-  local access="false" port="${wizard_port:-$(saved_port)}" mode="window"
+  local access="false" port="${wizard_port:-$(saved_port)}"
   port="${port:-3000}"
   [ "${wizard_port_access:-false}" = "true" ] && access="true"
-  [ "${wizard_open_mode:-$(setting open_mode)}" = "tab" ] && mode="tab"
   case "$port" in
     *[!0-9]*) fail "The port must be a number between 1024 and 65535." ;;
     0*) fail "The port must not start with a zero." ;;
@@ -106,7 +78,5 @@ write_settings() {
   safe_write "${SETTINGS}" <<EOF
 port_access=$access
 port=$port
-open_mode=$mode
 EOF
-  write_entry
 }
