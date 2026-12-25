@@ -27,11 +27,12 @@ OpenSpeedTest packaged for FygoOS (fnOS), native, no Docker. Repo https://github
 - No built-in updater: updates come as new packages.
 - `.github/workflows/check-upstream.yml`: every 8 h from midnight Paris (`0 23,7,15 * * *`), opens an issue assigned to the owner when `openspeedtest/Docker-Image` has a newer release (deduplicated by title). Its `govulncheck` job scans `src/` and opens an issue when a vulnerability ID is in no existing issue, open or closed.
 
-## Access: socket, port, External access, Window / New tab
+## Access: socket, port, External access
 
 - The server listens on `${TRIM_APPDEST}/app.sock` (FygoOS window, prefix `/app/openspeedtest`) and on the chosen port (default 3000): `127.0.0.1` when External access is off, all addresses otherwise. Settings re-read every 5 s.
-- `$TRIM_PKGVAR/settings`: `port_access=`, `port=`, `open_mode=window|tab`, written by `write_settings` (`cmd/common`) from `install_callback` and `config_callback`. Port checked: 1024-65535, no leading zero, held by nothing else than our server (PID from `ss -Hltnp`, which only shows PIDs of the same user; if it does not show our server at all, the saved port is trusted while the server runs). No port given: the saved one, then 3000.
-- `write_entry` rewrites `${TRIM_APPDEST}/ui/config`: gateway iframe (`gatewayPrefix=/app/openspeedtest`, `gatewaySocket=app.sock`) or, with External access + `open_mode=tab`, `"type":"url","protocol":"http","port":"<port>","url":"/"`. `upgrade_callback` calls it again.
+- `$TRIM_PKGVAR/settings`: `port_access=` and `port=`, written by `write_settings` (`cmd/common`) from `install_callback` and `config_callback`. Port checked: 1024-65535, no leading zero, held by nothing else than our server (PID from `ss -Hltnp`, which only shows PIDs of the same user; if it does not show our server at all, the saved port is trusted while the server runs). No port given: the saved one, then 3000. An `open_mode=` line saved by a version up to 2.0.9-8 is ignored and goes away at the next save.
+- FygoOS also runs `install_callback` during an upgrade: with `TRIM_APP_STATUS=UPGRADE`, it leaves an existing, non-empty `settings` file untouched. `upgrade_callback` does nothing.
+- The desktop icon always opens the FygoOS window. `ui/config` is the packaged file, never rewritten: gateway iframe (`gatewayPrefix=/app/openspeedtest`, `gatewaySocket=app.sock`). Seen with Sonarr on FygoOS 1.2.1202, not tested with this app: a later change of the file did not change the icon. From a reading of FygoOS, not tested: it registers the entry only at install, upgrade or restore from a backup.
 - The scripts may run as root: `safe_write` refuses a symlinked target, writes a temp file in the same folder, then `mv -f`.
 - Desktop entry for every user (`allUsers:true`): a speed test is useful to all FygoOS users.
 
@@ -40,7 +41,7 @@ OpenSpeedTest packaged for FygoOS (fnOS), native, no Docker. Repo https://github
 - No empty form (`[]`): FygoOS 1.2.1010 refuses the package. Leave the file out.
 - A switch that is off has no `initValue`: FygoOS shows the string `"false"` as on, and refuses a JSON boolean.
 - `wizard/install`: short `tips`, switch `wizard_port_access`, text `wizard_port`.
-- `wizard/config`: `wizard_port` ("Other apps on the NAS can reach OpenSpeedTest at http://127.0.0.1:<port>."; OpenSpeedTest has no API), switch `wizard_port_access`, radio `wizard_open_mode` "Desktop icon opens" (helpText common to all the packages: "A new browser tab needs External access."). The switch says that there is no login, in `install` too.
+- `wizard/config`: `wizard_port` ("Other apps on the NAS can reach OpenSpeedTest at http://127.0.0.1:<port>."; OpenSpeedTest has no API), switch `wizard_port_access`. The switch says that there is no login, in `install` too.
 - No `wizard/uninstall`. No data to keep: `TRIM_PKGVAR` only holds `settings`, `server.pid`, `server.log`.
 - Short plain helpText, no HTML entities, no over-explaining.
 
@@ -58,7 +59,7 @@ Output `dist/openspeedtest.fpk`. `tools/fixperms.py` sets root owner, 0755 for `
 
 ## Tests
 
-- `tests/integration.sh [fpk]` (default `dist/openspeedtest.fpk`) runs the checks listed below; run it in WSL before tagging, from the root of the repo: `wsl -d Debian -- bash tests/integration.sh`. CI runs it too. It uses ports 13000 and 13001.
+- `tests/integration.sh [fpk]` (default `dist/openspeedtest.fpk`) runs the checks listed below; run it in WSL before tagging, from the root of the repo: `wsl -d Debian -- bash tests/integration.sh`. CI runs it too. It uses ports 13000 and 13001, and port 3000 must be free.
 - Go tests in `src/` cover the download size, the upload limit, CORS and the redirect to the app's page; `release.yml` runs them (`go test ./...`) before the build.
 - Waits are bounded loops (`wait_code`, 10 s for a 5 s settings reload), never a fixed `sleep`.
 - A new check must fail when the behaviour it covers is broken on purpose: try it on a modified copy of the package.
@@ -68,14 +69,17 @@ What `tests/integration.sh` checks:
 
 - Setup: extract the `.fpk` then `app.tgz`; export `TRIM_APPDEST`, `TRIM_PKGVAR`, `TRIM_TEMP_LOGFILE`, `TRIM_APPNAME`.
 - No CRLF in `cmd/*`, `cmd/main` executable.
+- The settings form has no `wizard_open_mode`.
+- An install writes over old settings; an upgrade writes them only when `settings` is missing or empty.
 - `wizard_port=13000 wizard_port_access=false cmd/install_callback`, `cmd/main start`, `cmd/main status` (0).
-- 200 on the socket (`curl --unix-socket .../app.sock http://x/app/openspeedtest/`) and `127.0.0.1:<port>`; LAN refused with External access off, 200 when on, refused again when turned back off (`ui/config` is a window again).
+- 200 on the socket (`curl --unix-socket .../app.sock http://x/app/openspeedtest/`) and `127.0.0.1:<port>`; LAN refused with External access off, 200 when on, refused again when turned back off.
 - `/downloading`: 200 and 31457280 bytes; `/upload`: 200 for a 30 MB POST; both through the socket and the port.
 - The served page loads `fygoos-theme.js`, no longer contains `(prefers-color-scheme: dark)` (nor does `darkmode.js`), and its CSP holds the hash of each inline script and no other.
-- `config_callback` with `wizard_port_access=true wizard_open_mode=tab`: `ui/config` becomes `type url`. Port change applies within 5 s: the new port answers, the old one is closed, `ui/config` follows.
+- `ui/config` stays identical to the packaged file.
+- Port change applies within 5 s: the new port answers, the old one is closed.
 - Changing the port then going back at once is accepted. Port 80, a leading zero (`013001`) or the saved port held by another program is refused; an empty `wizard_port` keeps the saved port, without the leading zeros that versions up to 2.0.9-6 could save.
-- With the packaged `ui/config` put back, `upgrade_callback` restores the `type url` entry.
-- A symlinked `settings` or `ui/config` (link to a valid copy) is refused with the "symbolic link" message, and the link and its target stay as they were.
+- An upgrade (`TRIM_APP_STATUS=UPGRADE`) with a saved `open_mode=tab`, a custom port and External access on leaves `settings` unchanged, even when other form values are given. The app then starts, the port and the LAN answer, and the next save removes `open_mode`.
+- A symlinked `settings` (link to a valid copy) is refused with the "symbolic link" message, and the link and its target stay as they were.
 - `cmd/main stop`, `status` returns 3, socket gone.
 - With the port held by another program, `start` still works, for the FygoOS window.
 - After a `kill -9`, `app.sock` stays: a `start` whose server fails (no `index.html`) returns 1 with a message and `status` 3, and the next good `start` works.
