@@ -48,6 +48,18 @@ check "cmd/main is executable" yes "$([ -x "$W/pkg/cmd/main" ] && echo yes || ec
 check "packaged desktop entry is a window" 1 "$(grep -c '"type": "iframe"' "$W/config.packaged")"
 check "no choice of what the icon opens" 0 "$([ -s "$W/pkg/wizard/config" ] && grep -c wizard_open_mode "$W/pkg/wizard/config")"
 
+# Settings already there: only an upgrade keeps them. An upgrade without settings,
+# or with an empty file, writes them.
+check "install over old settings" 0 "$(printf 'port_access=false\nport=%s\n' "$PORT" > "$W/var/settings"; TRIM_APP_STATUS=INSTALL wizard_port=$NEW_PORT wizard_port_access=true cmd install_callback)"
+check "settings written over the old ones" "port_access=true port=$NEW_PORT" "$(settings)"
+rm -f "$W/var/settings"
+check "upgrade without settings" 0 "$(TRIM_APP_STATUS=UPGRADE wizard_port=$NEW_PORT wizard_port_access=true cmd install_callback)"
+check "settings written by that upgrade" "port_access=true port=$NEW_PORT" "$(settings)"
+: > "$W/var/settings"
+check "upgrade with an empty settings file" 0 "$(TRIM_APP_STATUS=UPGRADE cmd install_callback)"
+check "default settings written over the empty file" "port_access=false port=3000" "$(settings)"
+rm -f "$W/var/settings"
+
 check install_callback 0 "$(wizard_port=$PORT wizard_port_access=false cmd install_callback)"
 check "settings written by the install" "port_access=false port=$PORT" "$(settings)"
 entry_kept "the install"
@@ -126,8 +138,24 @@ check stop 0 "$(cmd main stop)"
 check "status after stop" 3 "$(cmd main status)"
 check "socket removed" no "$([ -e "$W/app/app.sock" ] && echo yes || echo no)"
 
-check upgrade_callback 0 "$(cmd upgrade_callback)"
+# Upgrade from 2.0.9-8, which also saved open_mode. FygoOS runs install_callback
+# without showing the form, then upgrade_callback: the settings must not change,
+# even if form values are given.
+printf 'port_access=true\nport=%s\nopen_mode=tab\n' "$PORT" > "$W/var/settings"
+cp "$W/var/settings" "$W/settings.bak"
+check "upgrade, install_callback" 0 "$(TRIM_APP_STATUS=UPGRADE cmd install_callback)"
+check "upgrade, upgrade_callback" 0 "$(TRIM_APP_STATUS=UPGRADE cmd upgrade_callback)"
+check "settings untouched by the upgrade" yes "$(cmp -s "$W/settings.bak" "$W/var/settings" && echo yes || echo no)"
+check "upgrade with other form values" 0 "$(TRIM_APP_STATUS=UPGRADE wizard_port=3000 wizard_port_access=false cmd install_callback)"
+check "form values ignored by the upgrade" yes "$(cmp -s "$W/settings.bak" "$W/var/settings" && echo yes || echo no)"
 entry_kept "the upgrade"
+check "start after the upgrade" 0 "$(cmd main start)"
+check "custom port answers after the upgrade" "$OK" "$(wait_code "$OK" "http://127.0.0.1:$PORT$PREFIX/")"
+check "LAN still open after the upgrade" "$OK" "$(wait_code "$OK" "http://$lan:$PORT$PREFIX/")"
+check "settings saved after the upgrade" 0 "$(wizard_port=$PORT wizard_port_access=true cmd config_callback)"
+check "open_mode gone, port and External access kept" "port_access=true port=$PORT" "$(settings)"
+entry_kept "saving the settings"
+check "stop after the upgrade" 0 "$(cmd main stop)"
 
 # Another program takes the saved port while the server is stopped: the server
 # starts for the FygoOS window, but saving that port again is refused.
