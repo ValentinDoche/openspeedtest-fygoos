@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.0.9-10
+
+OpenSpeedTest 2.0.9 ([upstream release notes](https://github.com/openspeedtest/Docker-Image/releases/tag/v2.0.9)).
+
+### Core
+
+- Shared gateway updated: gateway-fygoos v1.4.1, no visible change in this app. ([268b058](https://github.com/ValentinDoche/openspeedtest-fygoos/commit/268b058))
+
 ## 2.0.9-9
 
 OpenSpeedTest 2.0.9 ([upstream release notes](https://github.com/openspeedtest/Docker-Image/releases/tag/v2.0.9)).
