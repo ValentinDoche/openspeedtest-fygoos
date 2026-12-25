@@ -75,12 +75,9 @@ To open it from other devices, go to **App Center → Installed → OpenSpeedTes
   </tr>
 </table>
 
-### Other settings
+### Change the port
 
-You find these in the same place, **App Center → Installed → OpenSpeedTest → App Settings**, then **Settings → Edit**:
-
-- **Port**: 3000 by default. Change it if another app already uses it.
-- **Desktop icon opens**: a FygoOS window, or a new browser tab. The tab only works with External access on.
+The port is 3000 by default. If another app already uses it, change it in the same place: **App Center → Installed → OpenSpeedTest → App Settings**, then **Settings → Edit**.
 
 ### Reverse proxy
 
@@ -93,7 +90,7 @@ To use OpenSpeedTest from the internet, put a reverse proxy with HTTPS in front 
 ### Security
 
 - Port 3000 uses HTTP, without encryption. On the internet, only use it through a reverse proxy with HTTPS.
-- The FygoOS window shares its address with FygoOS, so a security flaw in OpenSpeedTest could reach your FygoOS session. Opening OpenSpeedTest in a new browser tab lowers this risk, but does not remove it. The tab needs External access on.
+- The FygoOS window shares its address with FygoOS, so a security flaw in OpenSpeedTest could reach your FygoOS session. Opening `http://<NAS IP>:3000` in a browser instead lowers this risk, but does not remove it. This needs [External access](#who-can-open-openspeedtest) on.
 
 ## Updates
 
