@@ -9,7 +9,7 @@
 [![Release](https://img.shields.io/github/v/release/ValentinDoche/openspeedtest-fygoos?label=release)](../../releases/latest)
 [![Support me on Ko-fi](https://img.shields.io/badge/Ko--fi-Support_me-2EA44F?logo=kofi&logoColor=white)](https://ko-fi.com/valentindoche/donate)
 
-<img src="docs/screenshots/hero-2.0.9-8.png" width="860" alt="OpenSpeedTest running in a FygoOS window">
+<img src="docs/screenshots/hero-2.0.9-9.png" width="860" alt="OpenSpeedTest running in a FygoOS window">
 
 </div>
 
@@ -23,8 +23,8 @@
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/window-idle-2.0.9-8.png" alt="Ready to test"></td>
-    <td width="50%"><img src="docs/screenshots/window-results-2.0.9-8.png" alt="Results"></td>
+    <td width="50%"><img src="docs/screenshots/window-idle-2.0.9-9.png" alt="Ready to test"></td>
+    <td width="50%"><img src="docs/screenshots/window-results-2.0.9-9.png" alt="Results"></td>
   </tr>
   <tr>
     <td align="center"><sub>Ready to test</sub></td>
@@ -43,8 +43,8 @@ You need **FygoOS 1.2.1010 or later** (System Settings → Device Information sh
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/install-2.0.9-8.png" alt="Install form"></td>
-    <td width="50%"><img src="docs/screenshots/app-center-2.0.9-8.png" alt="OpenSpeedTest in the App Center"></td>
+    <td width="50%"><img src="docs/screenshots/install-2.0.9-9.png" alt="Install form"></td>
+    <td width="50%"><img src="docs/screenshots/app-center-2.0.9-9.png" alt="OpenSpeedTest in the App Center"></td>
   </tr>
   <tr>
     <td align="center"><sub>Install form</sub></td>
@@ -66,8 +66,8 @@ To open it from other devices, go to **App Center → Installed → OpenSpeedTes
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/settings-2.0.9-8.png" alt="External access and port"></td>
-    <td width="50%"><img src="docs/screenshots/settings-general-2.0.9-8.png" alt="Address in FygoOS, no port"></td>
+    <td width="50%"><img src="docs/screenshots/settings-2.0.9-9.png" alt="External access and port"></td>
+    <td width="50%"><img src="docs/screenshots/settings-general-2.0.9-9.png" alt="Address in FygoOS, no port"></td>
   </tr>
   <tr>
     <td align="center"><sub>External access and port</sub></td>
