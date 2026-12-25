@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.0.9-9
+
+OpenSpeedTest 2.0.9 ([upstream release notes](https://github.com/openspeedtest/Docker-Image/releases/tag/v2.0.9)).
+
+### Fixes
+
+- The "Desktop icon opens" option is removed: the icon always opens the FygoOS window. On FygoOS 1.2.1202, changing this option did not change the icon of another package built the same way (Sonarr); this was not tested with OpenSpeedTest. The address with the port still works in a browser when External access is on. ([df215a9](https://github.com/ValentinDoche/openspeedtest-fygoos/commit/df215a9))
+- An upgrade no longer rewrites the saved settings (port and External access). ([232f3a3](https://github.com/ValentinDoche/openspeedtest-fygoos/commit/232f3a3))
+
+### Core
+
+- Shared gateway updated: gateway-fygoos v1.3.0, no visible change in this app. ([36e904d](https://github.com/ValentinDoche/openspeedtest-fygoos/commit/36e904d))
+
 ## 2.0.9-8
 
 OpenSpeedTest 2.0.9 ([upstream release notes](https://github.com/openspeedtest/Docker-Image/releases/tag/v2.0.9)).

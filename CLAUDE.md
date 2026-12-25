@@ -16,7 +16,7 @@ OpenSpeedTest packaged for FygoOS (fnOS), native, no Docker. Repo https://github
 
 ## Manifest
 
-- `appname=openspeedtest`, `version=<OpenSpeedTest x.y.z>-<r>` (currently `2.0.9-8`).
+- `appname=openspeedtest`, `version=<OpenSpeedTest x.y.z>-<r>` (currently `2.0.9-9`).
 - `maintainer=OpenSpeedTest`, `maintainer_url=https://openspeedtest.com`, `distributor=ValentinD`.
 - `checkport=false`, no `service_port`, `ctl_stop=true`, `platform=all` (one package, arm64 + amd64 binaries).
 - `desc`: one sentence, plus the reverse proxy note (when External access is needed, `client_max_body_size 35m`) and the link to the repo. The README has the same note under "Reverse proxy": change both. No category.
